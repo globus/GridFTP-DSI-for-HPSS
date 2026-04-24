@@ -25,10 +25,12 @@ Requires: hpss-lib >= @HPSS_MAJOR@.@HPSS_MINOR@
 Requires: libtirpc
 
 Requires: globus-connect-server54 >= @MIN_GCSV5_VERSION@
-Requires: globus-gridftp-server >= @MIN_GCSV5_GRIDFTP_VERSION@
+# globus-connect-gridftp-server Provides an unversioned globus-gridftp-server,
+# which would satisfy any version here, so require the real package name.
+Requires: globus-connect-gridftp-server >= 1:@MIN_GCSV5_GRIDFTP_VERSION@
 Requires: jansson
 BuildRequires: jansson-devel
-BuildRequires: globus-gridftp-server-devel >= @MIN_GCSV5_GRIDFTP_VERSION@
+BuildRequires: globus-connect-gridftp-server-devel >= 1:@MIN_GCSV5_GRIDFTP_VERSION@
 
 BuildRequires: openssl-devel
 BuildRequires: hpss-lib-devel
