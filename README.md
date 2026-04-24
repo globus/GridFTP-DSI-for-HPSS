@@ -18,11 +18,11 @@ Building requires GCC 8 or newer and these packages:
 ```shell
 $ sudo dnf install make gcc autoconf automake libtool pkgconf-pkg-config \
       rpm-build openssl-devel jansson-devel libtirpc-devel \
-      globus-gridftp-server-devel hpss-lib-devel
+      globus-connect-gridftp-server-devel hpss-lib-devel
 ```
 
-`globus-gridftp-server-devel` must be version 15.91 or newer from the Globus
-repository; install the
+`globus-connect-gridftp-server-devel` must be version 17.0 or newer from the
+Globus repository; install the
 [Globus repo RPM](https://downloads.globus.org/globus-connect-server/stable/installers/repo/rpm/globus-repo-latest.noarch.rpm)
 first. The Globus Community Toolkit packages in EPEL (version 13.x) are not
 compatible. `hpss-lib-devel` comes with the HPSS client installation.
