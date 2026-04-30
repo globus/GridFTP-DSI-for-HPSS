@@ -366,26 +366,6 @@ check_xattr_residency(hpss_xfileattr_t *XFileAttr)
     return RESIDENCY_RESIDENT;
 }
 
-static void
-free_xfileattr(hpss_xfileattr_t *XFileAttr)
-{
-    int level    = 0;
-    int vv_index = 0;
-
-    /* Free the extended information. */
-    for (level = 0; level < HPSS_MAX_STORAGE_LEVELS; level++)
-    {
-        for (vv_index = 0; vv_index < XFileAttr->SCAttrib[level].NumberOfVVs;
-             vv_index++)
-        {
-            if (XFileAttr->SCAttrib[level].VVAttrib[vv_index].PVList != NULL)
-            {
-                free(XFileAttr->SCAttrib[level].VVAttrib[vv_index].PVList);
-            }
-        }
-    }
-}
-
 static globus_result_t
 check_file_residency(const char *Pathname, residency_t *Residency)
 {

@@ -6,6 +6,11 @@
  */
 #include <_globus_gridftp_server.h>
 
+/*
+ * Local includes
+ */
+#include "hpss.h"
+
 globus_result_t
 stat_object(char *Pathname, globus_gfs_stat_t *);
 
@@ -21,6 +26,20 @@ globus_result_t
 stat_directory(char      * Pathname,
                stat_dir_cb Callback,
                void      * CallbackArg);
+
+/*
+ * The tape facts of a file as "X.tape.id=...;X.tape.sec=...;X.tape.off=...;"
+ * for globus_gfs_stat_ext_t.facts. *TapeFacts is NULL (and the
+ * result success) for files that have no tape copy yet or live on a
+ * disk-only COS. The caller frees *TapeFacts.
+ */
+globus_result_t
+stat_tape_facts_path(const char * Pathname, char ** TapeFacts);
+
+globus_result_t
+stat_tape_facts_handle(const ns_ObjHandle_t *  ObjHandle,
+                       const char           *  Path,
+                       char                 ** TapeFacts);
 
 void
 stat_destroy(globus_gfs_stat_t *);

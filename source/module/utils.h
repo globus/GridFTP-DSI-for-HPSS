@@ -14,6 +14,12 @@
 bool
 is_valid_uuid(const char * uuid_str);
 
+/*
+ * Frees the PV lists that hpss_FileGetXAttributes() allocates in XFileAttr.
+ */
+void
+free_xfileattr(hpss_xfileattr_t * XFileAttr);
+
 #define UUID_BYTE_COUNT 16
 
 // Returns an array of UUID_BYTE_COUNT bytes. Not NULL-terminated.
