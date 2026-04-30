@@ -68,6 +68,7 @@ fixup_stat_directory(char              * Pathname,
 
          // If this is a good link, we want the targets's attributes saved in
          // the stat buf and record the symlink target.
+        free(gfs_stat_buf.symlink_target);
         gfs_stat_buf.symlink_target = strdup(GFSstatArray[i].symlink_target);
         stat_destroy(&GFSstatArray[i]);
         memcpy(&(GFSstatArray[i]), &gfs_stat_buf, sizeof(globus_gfs_stat_t));
