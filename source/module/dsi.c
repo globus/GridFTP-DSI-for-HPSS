@@ -103,6 +103,16 @@ dsi_init(globus_gfs_operation_t     Operation,
         goto cleanup;
 
     /*
+     * Declare the tape facts that STAGE sorts on, so FEAT lists them and
+     * clients can select them with OPTS MLST. stat_tape_facts_path() and
+     * stat_tape_facts_handle() supply the values.
+     */
+    result = globus_gridftp_server_set_mlst_facts(Operation,
+                                                  "X.tape.id;X.tape.sec;X.tape.off;");
+    if (result != GLOBUS_SUCCESS)
+        goto cleanup;
+
+    /*
      * Read in the config.
      */
     result = config_init(Operation, &config);
@@ -277,9 +287,113 @@ dsi_command(globus_gfs_operation_t     Operation,
     }
 }
 
+/*
+ * Tape facts (X.tape.id, X.tape.sec, X.tape.off) let Transfer order stage
+ * requests, but each one costs an HPSS all-levels attribute lookup. Looking
+ * them up for every file stat would also slow the internal stats for SIZE,
+ * MDTM, CWD, checksums and fixups. Instead, the server says which facts the
+ * client asked for (GLOBUS_GFS_OP_INFO_REQUESTED_FACTS) and takes them with
+ * each entry through globus_gridftp_server_finished_stat_ext(), so they are
+ * looked up only for MLST/MLSC replies that will show them. The server only
+ * reports facts this DSI declared with globus_gridftp_server_set_mlst_facts(),
+ * all of which are tape facts, so any requested fact means a lookup.
+ */
+static globus_bool_t
+_tape_facts_requested(globus_gfs_operation_t   Operation,
+                      globus_gfs_stat_info_t * StatInfo)
+{
+    const char * requested = NULL;
+
+    if (StatInfo->op_info == NULL)
+        return GLOBUS_FALSE;
+    if (globus_gridftp_server_query_op_info(Operation,
+                                            StatInfo->op_info,
+                                            GLOBUS_GFS_OP_INFO_REQUESTED_FACTS,
+                                            &requested) != GLOBUS_SUCCESS)
+        return GLOBUS_FALSE;
+    return requested != NULL;
+}
+
+/*
+ * One entry's tape facts, or NULL. Only regular files that are not
+ * resolved symlinks have them. A failed lookup only costs the facts for
+ * that entry; the stat reply itself still succeeds. The caller frees the
+ * result.
+ */
+static char *
+_get_tape_facts(globus_gfs_stat_t     * GFSStat,
+                const ns_ObjHandle_t  * ParentHandle,
+                const char            * Pathname)
+{
+    char *          tape_facts = NULL;
+    globus_result_t result;
+
+    if (!S_ISREG(GFSStat->mode) || GFSStat->symlink_target != NULL)
+        return NULL;
+
+    if (ParentHandle)
+        result = stat_tape_facts_handle(ParentHandle, GFSStat->name, &tape_facts);
+    else
+        result = stat_tape_facts_path(Pathname, &tape_facts);
+
+    if (result != GLOBUS_SUCCESS)
+    {
+        DEBUG("Could not look up the tape facts of %s", GFSStat->name);
+        return NULL;
+    }
+    return tape_facts;
+}
+
+/*
+ * Sends GFSStatArray with each file's tape facts. If the entries can't be
+ * allocated, they go out without facts.
+ */
+static void
+_finished_stat_with_tape_facts(globus_gfs_operation_t  Operation,
+                               globus_gfs_stat_t     * GFSStatArray,
+                               uint32_t                ArrayLength,
+                               const ns_ObjHandle_t  * ParentHandle,
+                               const char            * Pathname,
+                               globus_bool_t           Final)
+{
+    globus_gfs_stat_ext_t * ext_array = calloc(ArrayLength, sizeof(*ext_array));
+
+    if (ext_array == NULL)
+    {
+        DEBUG("Out of memory; sending the stat entries without tape facts");
+        globus_gridftp_server_finished_stat_ext(Operation,
+                                                GLOBUS_SUCCESS,
+                                                (globus_gfs_stat_ext_t *)GFSStatArray,
+                                                ArrayLength,
+                                                sizeof(globus_gfs_stat_t),
+                                                Final);
+        return;
+    }
+
+    for (uint32_t i = 0; i < ArrayLength; i++)
+    {
+        ext_array[i].stat  = GFSStatArray[i];
+        ext_array[i].facts = _get_tape_facts(&GFSStatArray[i], ParentHandle, Pathname);
+    }
+
+    globus_gridftp_server_finished_stat_ext(Operation,
+                                            GLOBUS_SUCCESS,
+                                            ext_array,
+                                            ArrayLength,
+                                            sizeof(globus_gfs_stat_ext_t),
+                                            Final);
+
+    for (uint32_t i = 0; i < ArrayLength; i++)
+        free(ext_array[i].facts);
+    free(ext_array);
+}
+
 struct _stat_dir_cb_arg {
     globus_gfs_operation_t   Operation;
     globus_gfs_stat_info_t * StatInfo;
+    globus_bool_t            WantTapeFacts;
+    globus_bool_t            HaveDirHandle;
+    hpss_fileattr_t          DirAttrs;
 };
 
 static globus_result_t
@@ -298,7 +412,26 @@ _stat_dir_callback(globus_gfs_stat_t * GFSStatArray,
     if (result != GLOBUS_SUCCESS)
         return result;
 
-    if (!End)
+    // One directory lookup per listing lets each entry's lookup use the
+    // parent handle instead of walking the full path.
+    if (cb_arg->WantTapeFacts && !cb_arg->HaveDirHandle)
+    {
+        int retval = Hpss_FileGetAttributes(cb_arg->StatInfo->pathname,
+                                            &cb_arg->DirAttrs);
+        if (retval == HPSS_E_NOERROR)
+            cb_arg->HaveDirHandle = GLOBUS_TRUE;
+        else
+            cb_arg->WantTapeFacts = GLOBUS_FALSE;
+    }
+
+    if (cb_arg->WantTapeFacts)
+        _finished_stat_with_tape_facts(cb_arg->Operation,
+                                       GFSStatArray,
+                                       ArrayLength,
+                                       &cb_arg->DirAttrs.ObjectHandle,
+                                       NULL,
+                                       End ? GLOBUS_TRUE : GLOBUS_FALSE);
+    else if (!End)
         globus_gridftp_server_finished_stat_partial(cb_arg->Operation,
                                                     GLOBUS_SUCCESS,
                                                     GFSStatArray,
@@ -338,7 +471,15 @@ dsi_stat(globus_gfs_operation_t   Operation,
             break;
         }
 
-        globus_gridftp_server_finished_stat(Operation, result, &gfs_stat, 1);
+        if (result == GLOBUS_SUCCESS && _tape_facts_requested(Operation, StatInfo))
+            _finished_stat_with_tape_facts(Operation,
+                                           &gfs_stat,
+                                           1,
+                                           NULL,
+                                           StatInfo->pathname,
+                                           GLOBUS_TRUE);
+        else
+            globus_gridftp_server_finished_stat(Operation, result, &gfs_stat, 1);
         if (result == GLOBUS_SUCCESS)
             stat_destroy(&gfs_stat);
         return;
@@ -349,7 +490,11 @@ dsi_stat(globus_gfs_operation_t   Operation,
      */
     INFO("Listing directory %s", StatInfo->pathname);
 
-    struct _stat_dir_cb_arg cb_arg = {Operation, StatInfo};
+    struct _stat_dir_cb_arg cb_arg;
+    memset(&cb_arg, 0, sizeof(cb_arg));
+    cb_arg.Operation     = Operation;
+    cb_arg.StatInfo      = StatInfo;
+    cb_arg.WantTapeFacts = _tape_facts_requested(Operation, StatInfo);
     result = stat_directory(StatInfo->pathname, _stat_dir_callback, &cb_arg);
 
     // Error path. Success path is handled in the callback to avoid some

@@ -2,6 +2,7 @@
  * System includes
  */
 #include <stdbool.h>
+#include <stdlib.h>
 #include <string.h>
 #include <assert.h>
 #include <ctype.h>
@@ -171,5 +172,25 @@ bytes_to_unsigned(const unsigned char Bytes[UUID_BYTE_COUNT], unsigned * Unsigne
     {
         int bits_to_shift = ((sizeof(*Unsigned) - (i % sizeof(*Unsigned)) - 1) * 8);
         *Unsigned ^= Bytes[i] << bits_to_shift;
+    }
+}
+
+void
+free_xfileattr(hpss_xfileattr_t *XFileAttr)
+{
+    int level    = 0;
+    int vv_index = 0;
+
+    /* Free the extended information. */
+    for (level = 0; level < HPSS_MAX_STORAGE_LEVELS; level++)
+    {
+        for (vv_index = 0; vv_index < XFileAttr->SCAttrib[level].NumberOfVVs;
+             vv_index++)
+        {
+            if (XFileAttr->SCAttrib[level].VVAttrib[vv_index].PVList != NULL)
+            {
+                free(XFileAttr->SCAttrib[level].VVAttrib[vv_index].PVList);
+            }
+        }
     }
 }

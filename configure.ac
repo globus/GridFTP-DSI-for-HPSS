@@ -39,8 +39,10 @@ AC_ARG_WITH([hpss],
 #  GCSv5 ships globus-connect-gridftp-server-devel but pkg-config reports it as
 #  globus-gridftp-server-devel.
 
-# 17.0 added globus_gridftp_server_set_staging_support(), which improved
-# staging needs.
+# 17.0 added globus_gridftp_server_set_staging_support(),
+# globus_gridftp_server_set_mlst_facts(),
+# globus_gridftp_server_finished_stat_ext() and
+# GLOBUS_GFS_OP_INFO_REQUESTED_FACTS, which improved staging needs.
 MIN_GCSV5_GRIDFTP_VERSION=17.0~rc3
 # Used only in the RPM spec as a runtime dep on globus-connect-server54.
 MIN_GCSV5_VERSION=5.4.66

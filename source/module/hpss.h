@@ -73,6 +73,15 @@ Hpss_FileGetXAttributes(
     hpss_xfileattr_t            *  AttrOut);     // OUT
 
 int
+Hpss_FileGetXAttributesHandle(
+    const ns_ObjHandle_t        *  ObjHandle,    // IN
+    const char                  *  Path,         // IN
+    const sec_cred_t            *  Ucred,        // IN
+    uint32_t                       Flags,        // IN
+    uint32_t                       StorageLevel, // IN
+    hpss_xfileattr_t            *  AttrOut);     // OUT
+
+int
 Hpss_FilesetGetAttributes(
     const char                  *  Name,            // IN
     const uint64_t              *  FilesetId,       // IN
