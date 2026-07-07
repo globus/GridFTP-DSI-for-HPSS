@@ -19,10 +19,46 @@ typedef enum
     RESIDENCY_TAPE_ONLY,
 } residency_t;
 
+//
+// Legacy stage interface
+//
+
 // DSI entry point
 void
 stage(globus_gfs_operation_t      Operation,
       globus_gfs_command_info_t * CommandInfo,
       commands_callback           Callback);
+
+
+#if (HPSS_MAJOR_VERSION == 9 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 9
+//
+// New stage interface
+//
+
+/*
+ * Maximum number of files to stage in a single batch.
+ */
+#define BATCH_STAGE_MAX_FILES 100
+/*
+ * Batch stage structure. Keeps state between successive staging calls.
+ */
+typedef struct batch_stage batch_stage_t;
+
+// BatchStage should be pointer-to-NULL on first call
+void
+stgbegin(
+    globus_gfs_operation_t         Operation,    // IN
+    globus_gfs_command_info_t   *  CommandInfo,  // IN
+    batch_stage_t               ** BatchStage,   // IN/OUT
+    commands_callback              Callback);    // IN
+
+void
+stgend(
+    globus_gfs_operation_t         Operation,    // IN
+    globus_gfs_command_info_t   *  CommandInfo,  // IN
+    batch_stage_t               ** BatchStage,   // IN/OUT
+    commands_callback              Callback);    // IN
+
+#endif  //(HPSS_MAJOR_VERSION == 9 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 9
 
 #endif /* HPSS_DSI_STAGE_H */

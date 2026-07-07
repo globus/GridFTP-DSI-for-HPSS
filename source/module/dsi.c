@@ -31,6 +31,19 @@ static const char dsi_package_origin[] __attribute__((used)) =
 #include "hpss.h"
 #include "cksm.h"
 
+// On initalization of the DSI, this is passed to globus_gridftp_server_finished_session_start()
+// and is returned by gridftp to each of the DSI callbacks. This allows us to pass configuration
+// and state between callbacks.
+struct dsi_user_arg
+{
+    config_t * config;
+#if (HPSS_MAJOR_VERSION == 9 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 9
+    batch_stage_t * batch_stage;
+#endif
+};
+typedef struct dsi_user_arg dsi_user_arg_t;
+
+
 static void
 set_logging_task_id(globus_gfs_operation_t Operation)
 {
@@ -45,10 +58,10 @@ void
 dsi_init(globus_gfs_operation_t     Operation,
          globus_gfs_session_info_t *SessionInfo)
 {
-    globus_result_t result = GLOBUS_SUCCESS;
-    config_t *      config = NULL;
-    char *          home   = NULL;
-    sec_cred_t      user_cred;
+    globus_result_t  result   = GLOBUS_SUCCESS;
+    dsi_user_arg_t * user_arg = NULL;
+    char           * home     = NULL;
+    sec_cred_t       user_cred;
 
     logging_init();
     logging_set_user(SessionInfo->username);
@@ -93,10 +106,10 @@ dsi_init(globus_gfs_operation_t     Operation,
     }
     free(version_string);
 
+#if (HPSS_MAJOR_VERSION == 9 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 9
     /*
      * Enable the 'STAGE' FEAT so Transfer knows we support improved staging.
      */
-
     const char * feat_stage_value = "sort:X.tape.id,X.tape.sec,X.tape.off;";
     result = globus_gridftp_server_set_staging_support(Operation, feat_stage_value);
     if (result != GLOBUS_SUCCESS)
@@ -111,18 +124,29 @@ dsi_init(globus_gfs_operation_t     Operation,
                                                   "X.tape.id;X.tape.sec;X.tape.off;");
     if (result != GLOBUS_SUCCESS)
         goto cleanup;
+#endif // (HPSS_MAJOR_VERSION == 9 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 9
+
+    /*
+     * Allocate the user arg structure.
+     */
+    user_arg = calloc(1, sizeof(dsi_user_arg_t));
+    if (!user_arg)
+    {
+        result = GlobusGFSErrorMemory("dsi_user_arg_t");
+        goto cleanup;
+    }
 
     /*
      * Read in the config.
      */
-    result = config_init(Operation, &config);
+    result = config_init(Operation, &user_arg->config);
     if (result)
         goto cleanup;
 
     /* Now authenticate. */
-    result = authenticate(config->LoginName,
-                          config->AuthenticationMech,
-                          config->Authenticator,
+    result = authenticate(user_arg->config->LoginName,
+                          user_arg->config->AuthenticationMech,
+                          user_arg->config->Authenticator,
                           SessionInfo->username);
     if (result != GLOBUS_SUCCESS)
         goto cleanup;
@@ -159,21 +183,38 @@ cleanup:
      */
     globus_gridftp_server_finished_session_start(Operation,
                                                  result,
-                                                 result ? NULL : config,
+                                                 result ? NULL : user_arg,
                                                  NULL, // username
                                                  result ? NULL : home);
 
     if (result)
-        config_destroy(config);
-    if (result && home)
-        free(home);
+    {
+        if (user_arg)
+        {
+            if (user_arg->config)
+                config_destroy(user_arg->config);
+            free(user_arg);
+        }
+        if (home)
+            free(home);
+
+    }
 }
 
 void
-dsi_destroy(void *Arg)
+dsi_destroy(void *UserArg)
 {
-    if (Arg)
-        config_destroy(Arg);
+    dsi_user_arg_t * user_arg = UserArg;
+
+    if (user_arg)
+    {
+        if (user_arg->config)
+            config_destroy(user_arg->config);
+#if (HPSS_MAJOR_VERSION == 9 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 9
+        free(user_arg->batch_stage);
+#endif
+        free(user_arg);
+    }
 }
 
 void
@@ -193,13 +234,13 @@ dsi_recv(globus_gfs_operation_t      Operation,
          globus_gfs_transfer_info_t *TransferInfo,
          void *                      UserArg)
 {
-    config_t * config = UserArg;
+    dsi_user_arg_t * user_arg = UserArg;
 
     set_logging_task_id(Operation);
 
     // Defering the INFO() call until inside of stor() since it has the
     // critical information.
-    stor(Operation, TransferInfo, config->UDAChecksumSupport);
+    stor(Operation, TransferInfo, user_arg->config->UDAChecksumSupport);
 }
 
 void
@@ -208,7 +249,7 @@ dsi_command(globus_gfs_operation_t     Operation,
             void *                     UserArg)
 {
     globus_result_t result;
-    config_t * config = UserArg;
+    dsi_user_arg_t * user_arg = UserArg;
 
     set_logging_task_id(Operation);
 
@@ -267,7 +308,7 @@ dsi_command(globus_gfs_operation_t     Operation,
         break;
     case GLOBUS_GFS_CMD_CKSM:
         INFO("Get checksum of %s", CommandInfo->pathname);
-        cksm(Operation, CommandInfo, config->UDAChecksumSupport, Callback);
+        cksm(Operation, CommandInfo, user_arg->config->UDAChecksumSupport, Callback);
         break;
     case GLOBUS_GFS_HPSS_CMD_SITE_STAGE:
         INFO("Staging %s", CommandInfo->pathname);
@@ -279,6 +320,27 @@ dsi_command(globus_gfs_operation_t     Operation,
         result = commands_truncate(CommandInfo);
         globus_gridftp_server_finished_command(Operation, result, NULL);
         break;
+
+#if (HPSS_MAJOR_VERSION == 9 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 9
+// This will keep GCS from complaining about the switch statement
+// dsi.c:271:5: warning: case value ‘4100’ not in enumerated type ‘globus_gfs_command_type_t’ {aka ‘enum globus_gfs_command_type_e’} [-Wswitch]
+//      case GLOBUS_GFS_HPSS_CMD_SITE_STGCHK:
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wswitch"
+
+    case GLOBUS_GFS_HPSS_CMD_SITE_STGBEGIN:
+        INFO("Begin bulk stage");
+        stgbegin(Operation, CommandInfo, &user_arg->batch_stage, Callback);
+        break;
+
+    case GLOBUS_GFS_HPSS_CMD_SITE_STGEND:
+        INFO("End bulk stage");
+        stgend(Operation, CommandInfo, &user_arg->batch_stage, Callback);
+        break;
+
+#pragma GCC diagnostic pop
+#endif // (HPSS_MAJOR_VERSION == 9 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 9
+
     default:
         globus_gridftp_server_finished_command(
             Operation,
@@ -448,7 +510,7 @@ _stat_dir_callback(globus_gfs_stat_t * GFSStatArray,
 void
 dsi_stat(globus_gfs_operation_t   Operation,
          globus_gfs_stat_info_t * StatInfo,
-         void *                   Arg)
+         void *                   UserArg)
 {
     globus_result_t   result = GLOBUS_SUCCESS;
 
