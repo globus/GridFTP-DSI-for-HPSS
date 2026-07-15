@@ -23,6 +23,8 @@
  * Use this space to record the detailed history of staging with this DSI so that
  * we know why we are heading in the direction we are heading.
  *
+ *                      ********** STAGING VERSION 1 **********
+ *
  * BACKGROUND: The Globus Transfer service drives the staging requests when a
  * retrieve task is submitted for an HPSS endpoint/collection. The Transfer service
  * connects via GridFTP and issues N (<=64) stage requests. Transfer's expectations
@@ -99,18 +101,23 @@
  * seemingly-random-but-predictable request ID that is hopefully unique to this
  * (task,file) tuple.
  *
- * For what it's worth, there is a design (pending funding) to improve this which includes
- * having Transfer keep some state between requests.
+ *            ********** STAGING VERSION 2 (BATCH STAGING) **********
+ *
+ * Version 2.27 introduced batch staging via the STGBEGIN/STGFILE/STGEND/STGCHK commands.
+ * This new implementation makes all staging requests using the Transfer task ID as the
+ * stage request's callback ID. HPSS then responds with the request ID of the stage request,
+ * which coincidentally is equal to the callback ID in current versions of HPSS. The stage
+ * request ID (ie. Transfer task ID) is then passed back to Transfer and then returned in
+ * calls to STGCHK.
+ *
+ * Using the Transfer task ID as the callback ID should give us the added benefit of all
+ * stage requests for the Transfer task appearing under the Task ID in rtmu.
+ *
+ * Initial support for this new staging paradigm is supported by the DSI for HPSS 9.3+.
+ *
+ * NOTE: HPSS v11 has a new callback option that will allow us to get rid of the callback
+ * blackhole.
  */
-
-#if (HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION > 4) || HPSS_MAJOR_VERSION >= 8
-#define bitfile_id_t bfs_bitfile_obj_handle_t
-#define ATTR_TO_BFID(x) (x.Attrs.BitfileObj.BfId)
-#else
-#define bitfile_id_t hpssoid_t
-#define ATTR_TO_BFID(x) (x.Attrs.BitfileId)
-#endif
-
 
 /*
  * Fallback to a constant request ID for stage requests when a task ID is not
@@ -121,28 +128,6 @@ static hpss_reqid_t DEFAULT_REQUEST_ID = {0xdeadbeef, 0xdead, 0xbeef, 0xde, 0xad
 #else
 static hpss_reqid_t DEFAULT_REQUEST_ID = 0xDEADBEEF;
 #endif
-
-static void
-_bitfile_id_to_bytes(bitfile_id_t * BitfileID, unsigned char Bytes[UUID_BYTE_COUNT])
-{
-#if (HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION > 4) || HPSS_MAJOR_VERSION >= 8
-    memcpy(Bytes, BitfileID->BfId.Bytes, UUID_BYTE_COUNT);
-#else
-    hpss_uuid_to_bytes(&BitfileID->ObjectID, Bytes);
-#endif
-}
-
-static void
-_bytes_to_request_id(const unsigned char Bytes[UUID_BYTE_COUNT], hpss_reqid_t * RequestID)
-{
-#if HPSS_MAJOR_VERSION >= 8
-    // Convert to a UUID
-    bytes_to_hpss_uuid(Bytes, RequestID);
-#else
-    // Convert to unsigned
-    bytes_to_unsigned(Bytes, RequestID);
-#endif
-}
 
 static void
 _generate_request_id(
@@ -158,23 +143,13 @@ _generate_request_id(
         return;
     }
 
-    // Convert Task ID to a bytes array
-    unsigned char task_id_bytes[UUID_BYTE_COUNT];
-    uuid_str_to_bytes(TaskID, task_id_bytes);
-
-    // Convert BitfileID to a byte array
-    unsigned char bitfile_id_bytes[UUID_BYTE_COUNT];
-    _bitfile_id_to_bytes(BitfileID, bitfile_id_bytes);
-
-    // Combine the two byte arrays
-    unsigned char request_id_bytes[UUID_BYTE_COUNT];
-    for (int i = 0; i < UUID_BYTE_COUNT; i++)
+    globus_result_t result = generate_callback_id(TaskID, BitfileID, RequestID);
+    if (result != GLOBUS_SUCCESS)
     {
-        request_id_bytes[i] = task_id_bytes[i] ^ bitfile_id_bytes[i];
+        WARN("Using the default request id.");
+        memcpy(RequestID, &DEFAULT_REQUEST_ID, sizeof(*RequestID));
+        return;
     }
-
-    // Convert our bytes array into a request ID.
-    _bytes_to_request_id(request_id_bytes, RequestID);
 
     // This debug is here to allow us to verify the computation
     DEBUG("Using request ID %s for Task ID %s and %s %s",
@@ -576,12 +551,6 @@ struct batch_stage {
     int count;
 };
 
-// SITE STGBEGIN
-// 350 SITE STGBEGIN successful. Follow with SITE STGFILE.
-// XXX 451 Tape subsystem busy. Please retry SITE STGBEGIN later.
-// 503 Command out of sequence. A staging session is already active.
-// XXX 550 Failed to begin staging session.
-
 // BatchStage should be pointer-to-NULL on first call
 void
 stgbegin(
@@ -613,6 +582,26 @@ stgbegin(
 }
 
 static globus_result_t
+_generate_callback_id(
+    globus_gfs_operation_t         Operation,  // IN
+    hpss_reqid_t                *  CallbackID) // OUT
+{
+    char * task_id = NULL;
+
+    globus_gridftp_server_get_task_id(Operation, &task_id);
+    if (!is_valid_uuid(task_id))
+    {
+        ERROR("No valid task ID available for stage request.");
+        free(task_id);
+        return GlobusGFSErrorGeneric("No valid task ID available for stage request.");
+    }
+
+    globus_result_t result = generate_callback_id(task_id, NULL, CallbackID);
+    free(task_id);
+    return result;
+}
+
+static globus_result_t
 _submit_batch_stage(
     globus_gfs_operation_t         Operation, // IN
     bfs_bitfile_obj_handle_t    *  BfObjs,    // IN
@@ -620,10 +609,8 @@ _submit_batch_stage(
     hpss_reqid_t                *  RequestID) // OUT
 {
     int                            retval = 0;
-    char                        *  task_id = NULL;
     hpss_reqid_t                   callback_id;
     hpss_stage_batch_t             stage_batch;
-    unsigned char                  task_id_bytes[UUID_BYTE_COUNT];
     globus_result_t                result;
     bfs_callback_addr_t            callback_addr;
     hpss_stage_bitfile_list_t      bfids;
@@ -631,10 +618,7 @@ _submit_batch_stage(
 
     retval = HpssAPI_StageBatchInit(&stage_batch, Count);
     if (retval)
-    {
-        //Callback(Operation, hpss_error_to_globus_result(retval), NULL);
         return hpss_error_to_globus_result(retval);
-    }
 
     for (int i = 0; i < Count; i++)
     {
@@ -648,9 +632,6 @@ _submit_batch_stage(
                                                BFS_STAGE_ALL);
         if (retval)
         {
-            //Callback(Operation,
-            //         hpss_error_to_globus_result(retval),
-            //         NULL);
             HpssAPI_StageBatchFree(&stage_batch);
             return hpss_error_to_globus_result(retval);
         }
@@ -659,13 +640,12 @@ _submit_batch_stage(
     /*
      * Calculate the callback ID.
      */
-    globus_gridftp_server_get_task_id(Operation, &task_id);
-    assert(task_id);
-    // Convert Task ID to a bytes array
-    uuid_str_to_bytes(task_id, task_id_bytes);
-    // Convert our bytes array into a callback ID)
-    bytes_to_hpss_uuid(task_id_bytes, &callback_id);
-    free(task_id);
+    result = _generate_callback_id(Operation, &callback_id);
+    if (result != GLOBUS_SUCCESS)
+    {
+        HpssAPI_StageBatchFree(&stage_batch);
+        return result;
+    }
 
     /*
      * Build the callback addr.
@@ -673,7 +653,6 @@ _submit_batch_stage(
     result = _build_callback_addr(callback_id, &callback_addr);
     if (result)
     {
-        //Callback(Operation, result, NULL);
         HpssAPI_StageBatchFree(&stage_batch);
         return result;
     }
@@ -701,45 +680,18 @@ _submit_batch_stage(
 
     if (retval)
     {
-        //Callback(Operation,
-        //         hpss_error_to_globus_result(retval),
-        //         NULL);
         HpssAPI_StageBatchFree(&stage_batch);
         return hpss_error_to_globus_result(retval);
     }
 
     HpssAPI_StageBatchFree(&stage_batch);
+    if (bfids.BFList.BFList_val)
+        free(bfids.BFList.BFList_val);
+    // Expected: StageStatus=-1406 (HPSS_ENOTALLMOVED)
+    HpssAPI_StageStatusFree(&status);
     return GLOBUS_SUCCESS;
 }
 
-/*
- * Converts a hpss_reqid_t * (aka a hpss_uuid_t) to a UUID in string format:
- *   ex. hpss_request_id * => "ddfeb23c-53ee-435b-8318-a2c4fb2519d2"
- */
-static globus_result_t
-hpss_reqid_to_string(
-    const hpss_reqid_t          *  RequestID,
-    char                        ** UUIDString)
-{
-    unsigned char bytes[UUID_BYTE_COUNT];
-    hpss_uuid_to_bytes(RequestID, bytes);
-
-    *UUIDString = calloc(UUID_STR_COUNT, 1);
-    if (*UUIDString == NULL)
-        return GlobusGFSErrorMemory("UUIDString");
-
-    uuid_bytes_to_str(bytes, *UUIDString);
-    printf("Actual: %s\n", *UUIDString);
-    return GLOBUS_SUCCESS;
-}
-
-
-// SITE STGFILE <file>
-// 200 File queued. Staging is pending and ready to submit.
-// 250 Batch submitted to tape system. Request ID: <request_id>.
-// 452 Internal error queuing file. Please retry this file.
-// 503 Command out of sequence. Call SITE STGBEGIN first.
-// 550 File does not exist or access is denied.
 void
 stgfile(
     globus_gfs_operation_t         Operation,   // IN
@@ -827,7 +779,7 @@ stgfile(
      */
     BatchStage->count = 0;
 
-    char * request_id_str = hpss_RequestIDtoString(&request_id);
+    char * request_id_str = NULL;
     result = hpss_reqid_to_string(&request_id, &request_id_str);
     if (result)
     {
@@ -857,12 +809,6 @@ stgfile(
     return;
 }
 
-// SITE STGEND
-// 200 No pending files to submit to tape system. Stage session ended.
-// 250 Remaining files submitted to tape system. Request ID: <request_id>.
-// 451 Failed to flush remaining files. Please retry SITE STGEND.
-// 503 Command out of sequence. No active staging session to end.
-// 550 Failed to end staging session.
 void
 stgend(
     globus_gfs_operation_t         Operation,    // IN
@@ -899,14 +845,13 @@ stgend(
 
     if (result)
     {
-        // Retryable?
         Callback(Operation, result, NULL);
         return;
     }
 
     // On a failure past this point, see "Retrying STGFILE and STGEND" in
     // stgfile().
-    char * request_id_str = hpss_RequestIDtoString(&request_id);
+    char * request_id_str = NULL;
     result = hpss_reqid_to_string(&request_id, &request_id_str);
     if (result)
     {
@@ -935,6 +880,121 @@ stgend(
     Callback(Operation, GLOBUS_SUCCESS, response);
     free(request_id_str);
     free(response);
+}
+
+static globus_result_t
+_get_request_id_arg(
+    globus_gfs_operation_t         Operation,
+    globus_gfs_command_info_t   *  CommandInfo,
+    hpss_reqid_t                *  RequestID)
+{
+    globus_result_t result;
+    char **         argv   = NULL;
+    int             argc   = 0;
+
+    /* Get the command arguments. */
+    result = globus_gridftp_server_query_op_info(Operation,
+                                                 CommandInfo->op_info,
+                                                 GLOBUS_GFS_OP_INFO_CMD_ARGS,
+                                                 &argv,
+                                                 &argc);
+
+    if (result)
+        return GlobusGFSErrorWrapFailed("Unable to get command args", result);
+
+    if (!is_valid_uuid(argv[2]))
+    {
+        ERROR("Invalid request_id value for STGCHK.");
+        return GlobusGFSErrorGeneric("Invalid request_id value for STGCHK");
+    }
+
+    return string_to_hpss_reqid(argv[2], RequestID);
+}
+
+void
+stgchk(
+    globus_gfs_operation_t         Operation,    // IN
+    globus_gfs_command_info_t   *  CommandInfo,  // IN
+    commands_callback              Callback)     // IN
+{
+    hpss_reqid_t                   callback_id;
+    residency_t                    residency;
+    globus_result_t                result;
+    hpss_stage_batch_status_t      stage_batch_status;
+    hpss_stage_bitfile_list_t      bfids;
+
+    result = check_file_residency(CommandInfo->pathname, &residency);
+    if (result)
+    {
+        Callback(Operation, result, NULL);
+        return;
+    }
+
+    if (residency == RESIDENCY_RESIDENT)
+    {
+        Callback(Operation, GLOBUS_SUCCESS, "211 File is resident on disk\r\n");
+        return;
+    }
+
+    /*
+     * Otherwise, check the status of the stage request
+     */
+
+    /*
+     * The caller should have included the request ID (aka callback ID).
+     */
+    result = _get_request_id_arg(Operation, CommandInfo, &callback_id);
+    if (result != GLOBUS_SUCCESS)
+    {
+        Callback(Operation, result, NULL);
+        return;
+    }
+
+    hpss_fileattr_t fattrs;
+    int retval = Hpss_FileGetAttributes((char *)CommandInfo->pathname, &fattrs);
+    if (retval)
+    {
+        Callback(Operation, hpss_error_to_globus_result(retval), NULL);
+        return;
+    }
+
+    bfids.BFList.BFList_len = 1;
+    bfids.BFList.BFList_val = &fattrs.Attrs.BitfileObj;
+
+    // Zero the status first, as for hpss_StageBatchCallBack() in
+    // _submit_batch_stage(): HPSS may update it in place rather than fill
+    // it in. Required, not optional.
+    memset(&stage_batch_status, 0, sizeof(stage_batch_status));
+
+    retval = Hpss_GetBatchAsynchStatus(callback_id,              // IN
+                                       &bfids,                   // IN
+                                       HPSS_STAGE_STATUS_BFS_SS, // IN
+                                       &stage_batch_status);     // OUT
+    if (retval)
+    {
+        Callback(Operation, hpss_error_to_globus_result(retval), NULL);
+        return;
+    }
+
+    // Stage does not exist: StageStatus=0, RequestId=00000000-0000-0000-0000-000000000000, Position=-1
+    // Stage in progress: StageStatus=2, RequestId=8f23a1c6-9ee7-184c-8f78-6edfb1235f3c, Position=-2147483648
+    //     RequestID value changes on each request to get status
+    if (stage_batch_status.StatusList.StatusList_val[0].StageStatus == 0)
+    {
+        Callback(Operation,
+                 GLOBUS_SUCCESS,
+                 "550 File is not on disk and tape mount does not exist. "
+                 "Reissue 'SITE STGFILE' sequence for all non-transferred "
+                 "files on this same request id.\r\n");
+    } else
+    {
+        Callback(Operation,
+                 GLOBUS_SUCCESS,
+                 "213 File is not on disk but tape mount request still exists\r\n");
+    }
+
+    HpssAPI_StageStatusFree(&stage_batch_status);
+
 }
 
 #endif  //(HPSS_MAJOR_VERSION == 9 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 9
