@@ -1,4 +1,6 @@
-# Use fedora version formatting, ie. 2.17, 2.17~rc1.
+# Version format (Fedora style; see docs/versioning.adoc): 2.27 is a release,
+# 2.27~a1 an alpha, 2.27~rc1 a release candidate, and <base>+<feature>.N a
+# feature branch test build, e.g. 2.27~a1+stage.1.
 AC_INIT([globus-gridftp-server-hpss], [2.27~a1], [Globus <support@globus.org>])
 # foreign: don't require GNU standard files (ChangeLog, AUTHORS, NEWS, etc.)
 AM_INIT_AUTOMAKE([-Wall -Werror foreign])
@@ -209,10 +211,14 @@ AC_SUBST(HPSS_LDFLAGS)
 AC_SUBST(HPSS_LIBS)
 # %%.*: strip first dot and everything after, leaving just the major number.
 AC_SUBST([MAJOR_VERSION], [${PACKAGE_VERSION%%.*}])
-# Two-step: PACKAGE_VERSION uses ~ for pre-release suffixes (e.g., 2.25~a3);
-# #*. strips the major prefix, then %~* strips the pre-release suffix.
+# PACKAGE_VERSION may carry a ~ pre-release suffix (e.g., 2.25~a3) and/or a
+# +<feature>.N label (e.g., 2.27+stage.4, see docs/versioning.adoc), but the
+# loader needs a plain integer. #*. strips the major prefix; %%~* and %%+*
+# strip the suffix and label. Glob bracket expressions are avoided because m4
+# treats square brackets as quotes.
 _MINOR_VERSION="${PACKAGE_VERSION#*.}"
-AC_SUBST([MINOR_VERSION], [${_MINOR_VERSION%~*}])
+_MINOR_VERSION="${_MINOR_VERSION%%~*}"
+AC_SUBST([MINOR_VERSION], [${_MINOR_VERSION%%+*}])
 AC_SUBST(HPSS_MAJOR)
 AC_SUBST(HPSS_MINOR)
 
