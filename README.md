@@ -26,10 +26,16 @@ repository; install the
 first. The Globus Community Toolkit packages in EPEL (version 13.x) are not
 compatible. `hpss-lib-devel` comes with the HPSS client installation.
 
-I highly recommend building the RPM from source distributions available on the [release page](https://github.com/globus/GridFTP-DSI-for-HPSS/releases). Download the source for the latest release, extracts its contents then from within the source directory build the RPM:
+To build the RPM, download the source for the latest release from the
+[release page](https://github.com/globus/GridFTP-DSI-for-HPSS/releases),
+extract it, and run this from the top of the source tree:
 ```shell
 $ make -f Makefile.bootstrap release
 ```
+
+The RPMs are copied into the current directory. They are built against the
+HPSS installation that `/opt/hpss` points to. The build replaces
+`~/.rpmmacros`; back it up first if you have your own.
 
 ## Development
 
