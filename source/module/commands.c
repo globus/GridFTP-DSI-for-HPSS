@@ -92,7 +92,7 @@ globus_result_t
 commands_truncate(globus_gfs_command_info_t *CommandInfo)
 {
     int retval =
-        Hpss_Truncate(CommandInfo->from_pathname, CommandInfo->cksm_offset);
+        Hpss_Truncate(CommandInfo->pathname, CommandInfo->cksm_offset);
     if (retval)
         return hpss_error_to_globus_result(retval);
     return GLOBUS_SUCCESS;
