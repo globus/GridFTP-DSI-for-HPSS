@@ -64,6 +64,13 @@ authenticate(char * LoginName, // User w/credentials. defaults to hpssftp
                                   &authn_mech,
                                   &auth_type,
                                   (void **)&authenticator);
+    if (retval != HPSS_E_NOERROR)
+    {
+        ERROR("User could not log into HPSS because the configured "
+              "authenticator \"%s\" could not be parsed.",
+              Authenticator);
+        return HPSSConfigurationError();
+    }
 
     if (!LoginName)
         LoginName = "hpssftp";
