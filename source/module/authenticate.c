@@ -49,28 +49,18 @@ authenticate(char * LoginName, // User w/credentials. defaults to hpssftp
 {
     hpss_authn_mech_t authn_mech; // enum {krb5, unix, gsi, spkm}
 
-    char * authn_mech_string = AuthenticationMech;
-    if (!authn_mech_string)
-        authn_mech_string = Hpss_Getenv("HPSS_API_AUTHN_MECH");
-    if (!authn_mech_string)
-        authn_mech_string = Hpss_Getenv("HPSS_PRIMARY_AUTHN_MECH");
-
-    int retval = Hpss_AuthnMechTypeFromString(authn_mech_string, &authn_mech);
+    int retval = Hpss_AuthnMechTypeFromString(AuthenticationMech, &authn_mech);
     if (retval != HPSS_E_NOERROR)
     {
         ERROR("User could not log into HPSS because the configured "
               "authentication mechanism \"%s\" is not known to HPSS.",
-              authn_mech_string);
+              AuthenticationMech);
         return HPSSConfigurationError();
     }
 
-    char * authenticator_string = Authenticator;
-    if (!authenticator_string)
-        authenticator_string = Hpss_Getenv("HPSS_PRIMARY_AUTHENTICATOR");
-
     hpss_rpc_auth_type_t auth_type; // enum {invalid, krb5, unix, gsi, spkm}
     char * authenticator;
-    retval = Hpss_ParseAuthString(authenticator_string,
+    retval = Hpss_ParseAuthString(Authenticator,
                                   &authn_mech,
                                   &auth_type,
                                   (void **)&authenticator);
