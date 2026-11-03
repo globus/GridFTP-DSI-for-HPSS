@@ -29,7 +29,6 @@ source/loader/version.h
 source/module/Makefile.rules
 source/utils/stage
 test-driver
-test/utils/symlink
 test/framework/libframework.a
 packaging/fedora/globus-gridftp-server-hpss.spec
 
