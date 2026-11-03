@@ -476,78 +476,56 @@ pause_1_second(time_t StartTime, int Timeout)
     return 0;
 }
 
-// Utils entry point
-globus_result_t
-stage_ex(
-    const char   * Path,
-    int            Timeout,
-    const char   * TaskID,
-    hpss_reqid_t * RequestID,
-    residency_t  * Residency)
-{
-    int             time_elapsed = 0;
-    time_t          start_time   = time(NULL);
-    bitfile_id_t    bitfile_id;
-    globus_result_t result;
-
-    *Residency = RESIDENCY_ARCHIVED;
-
-    result = get_bitfile_id(Path, &bitfile_id);
-    if (result)
-        goto cleanup;
-
-    while (*Residency == RESIDENCY_ARCHIVED && !time_elapsed)
-    {
-        result = check_file_residency(Path, Residency);
-        if (result)
-            goto cleanup;
-        if (*Residency != RESIDENCY_ARCHIVED)
-            break;
-
-        // Generate request ID
-        _generate_request_id(TaskID, &bitfile_id, RequestID);
-
-        int status;
-        result = check_request_status(*RequestID, &bitfile_id, &status);
-        if (result)
-            goto cleanup;
-
-        if (status == HPSS_STAGE_STATUS_UNKNOWN)
-        {
-            result = submit_stage_request(Path, *RequestID);
-            if (result)
-                goto cleanup;
-        }
-
-        time_elapsed = pause_1_second(start_time, Timeout);
-    }
-
-cleanup:
-    return result;
-}
-
 // DSI entry point
 void
 stage(globus_gfs_operation_t     Operation,
       globus_gfs_command_info_t *CommandInfo,
       commands_callback          Callback)
 {
-    int             timeout;
     char *          command_output = NULL;
+    char *          task_id        = NULL;
+    residency_t     residency      = RESIDENCY_ARCHIVED;
+    int             timeout;
+    bitfile_id_t    bitfile_id;
+    hpss_reqid_t    request_id;
     globus_result_t result;
 
     result = stage_get_timeout(Operation, CommandInfo, &timeout);
     if (result)
         goto cleanup;
 
-    char * task_id = NULL;
     globus_gridftp_server_get_task_id(Operation, &task_id);
 
-    hpss_reqid_t request_id;
-    residency_t residency;
-    result = stage_ex(CommandInfo->pathname, timeout, task_id, &request_id, &residency);
+    result = get_bitfile_id(CommandInfo->pathname, &bitfile_id);
     if (result)
         goto cleanup;
+
+    time_t start_time   = time(NULL);
+    int    time_elapsed = 0;
+    while (residency == RESIDENCY_ARCHIVED && !time_elapsed)
+    {
+        result = check_file_residency(CommandInfo->pathname, &residency);
+        if (result)
+            goto cleanup;
+        if (residency != RESIDENCY_ARCHIVED)
+            break;
+
+        _generate_request_id(task_id, &bitfile_id, &request_id);
+
+        int status;
+        result = check_request_status(request_id, &bitfile_id, &status);
+        if (result)
+            goto cleanup;
+
+        if (status == HPSS_STAGE_STATUS_UNKNOWN)
+        {
+            result = submit_stage_request(CommandInfo->pathname, request_id);
+            if (result)
+                goto cleanup;
+        }
+
+        time_elapsed = pause_1_second(start_time, timeout);
+    }
 
     command_output = generate_output(CommandInfo->pathname, residency);
 
