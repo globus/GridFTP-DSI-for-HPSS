@@ -114,9 +114,8 @@ release_lock()
     pthread_mutex_unlock(&_lock);
 }
 
-//// This function is exported via the HPSS (loader) DSI
-
-// returns home directory or NULL on error
+// Called by name from the loader's get_home_directory_ex().
+// Returns 0 and sets *HomeDirectory, or an error code and sets *ErrorMsg.
 int
 get_home_directory(const char *  AuthenticationMech, // Location of credentials
                    const char *  Authenticator, // <type>:<path>

@@ -84,13 +84,6 @@ config_parse_json(const char * JsonConfig, config_t * Config)
         goto unpack_fail;
     }
 
-    // Allow renamed hpssftp accounts. This overrides the gateway setting as a
-    // means to provide an upgrade path. On initial upgrade of gcsv5, the gateway
-    // will be giving us the wrong login_name.
-    const char * env_login_name = getenv("HPSS_DSI_LOGIN_NAME");
-    if (env_login_name)
-        login_name = env_login_name;
-
     // If there is no setting, fallback to the default.
     if (login_name == NULL)
         login_name = "hpssftp";

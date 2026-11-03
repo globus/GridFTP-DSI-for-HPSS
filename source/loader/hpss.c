@@ -226,15 +226,6 @@ get_home_directory_ex(const char *  AuthenticationMech, // Location of credentia
         return GLOBUS_FAILURE;
     }
 
-    /*
-     * Allow renamed hpssftp accounts. This overrides the gateway setting as a
-     * means to provide an upgrade path. On initial upgrade of gcsv5, the gateway
-     * will be giving us the wrong LoginName.
-     */
-    const char * env_login_name = getenv("HPSS_DSI_LOGIN_NAME");
-    if (env_login_name)
-        LoginName = env_login_name;
-
     const char * home_directory = NULL;
     error_msg = NULL;
     int rc = _get_home_directory(AuthenticationMech,
@@ -250,20 +241,4 @@ get_home_directory_ex(const char *  AuthenticationMech, // Location of credentia
     // The callback copies the string; error_msg may be a literal.
     free((void *)home_directory);
     return rc;
-}
-
-/*
- * Older version which did not include LoginName.
- */
-int
-get_home_directory(const char *  AuthenticationMech, // Location of credentials
-                   const char *  Authenticator, // <type>:<path>
-                   const char *  UserName, // User to switch to
-                   void          (*callback)(const char *))
-{
-    return get_home_directory_ex(AuthenticationMech,
-                                 Authenticator,
-                                 "hpssftp",
-                                 UserName,
-                                 callback);
 }
