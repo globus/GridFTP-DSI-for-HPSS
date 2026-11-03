@@ -1,9 +1,9 @@
 /* Identifies the origin build so installed libraries are self-describing.
  * Query:
  *   strings /usr/lib64/libglobus_gridftp_server_hpss_real.so | grep HPSS_DSI_ORIGIN
- * Example: HPSS_DSI_ORIGIN: globus-gridftp-server-hpss-2.26~a5.rhel9.6 */
+ * Example: HPSS_DSI_ORIGIN: globus-gridftp-server-hpss-2.27.hpss11.3.rhel9.6 */
 static const char dsi_package_origin[] __attribute__((used)) =
-    "HPSS_DSI_ORIGIN: " PACKAGE "-" VERSION "." DISTRO_TAG;
+    "HPSS_DSI_ORIGIN: " PACKAGE "-" VERSION "." HPSS_TAG "." DISTRO_TAG;
 
 /*
  * System includes
