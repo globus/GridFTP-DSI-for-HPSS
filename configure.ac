@@ -230,11 +230,8 @@ AC_CONFIG_FILES([source/module/Makefile])
 AC_CONFIG_FILES([source/utils/Makefile])
 AC_CONFIG_FILES([test/Makefile])
 AC_CONFIG_FILES([test/framework/Makefile])
-AC_CONFIG_FILES([test/utils/Makefile])
 AC_CONFIG_FILES([test/unit/Makefile])
 AC_CONFIG_FILES([test/unit/module/Makefile])
-AC_CONFIG_FILES([test/integration/Makefile])
-AC_CONFIG_FILES([test/integration/contracts/Makefile])
 AC_CONFIG_FILES([packaging/fedora/globus-gridftp-server-hpss.spec])
 
 AC_OUTPUT
