@@ -50,9 +50,13 @@ make install DESTDIR=$RPM_BUILD_ROOT
 # Remove libtool archives (.la files)
 find $RPM_BUILD_ROOT%{_libdir} -name 'lib*.la' -exec rm -v '{}' \;
 
+mkdir -p $RPM_BUILD_ROOT/etc/gridftp.d
+install -m 644 data/hpss_debug $RPM_BUILD_ROOT/etc/gridftp.d/
+
 %files
 %defattr(-,root,root,-)
 /usr/lib64/*
+%config(noreplace) /etc/gridftp.d/hpss_debug
 
 %pre
 %post
