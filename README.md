@@ -1,11 +1,12 @@
 ## About
-GridFTP-DSI-for-HPSS is a Globus Connect Server Connector which allows HPSS administrators to create Globus Endpoints for HPSS installations. 
+GridFTP-DSI-for-HPSS is the HPSS Connector for Globus Connect Server. It lets
+HPSS administrators create Globus collections for HPSS installations.
 
 ## Installation
 If you are an admin planning to install the HPSS connector for production use,
 go to the
 [official docs](https://docs.globus.org/premium-storage-connectors/v5.4/hpss/)
-for the most recent installation instructions. 
+for the most recent installation instructions.
 
 When possible, RPMs for supported platforms are attached to each release on
 the [release page](https://github.com/globus/GridFTP-DSI-for-HPSS/releases).
@@ -51,7 +52,8 @@ $ make check
 different one, run the configure step yourself:
 ```shell
 $ autoreconf -i
-$ CFLAGS="-Wall -ggdb3 -O2 -Werror=format-security" ./configure --with-hpss=<path>
+$ CFLAGS="-Wall -ggdb3 -O2 -Werror=format-security" \
+      ./configure --with-hpss=<path>
 $ make
 ```
 
