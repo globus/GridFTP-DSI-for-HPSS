@@ -41,7 +41,7 @@ AC_ARG_WITH([hpss],
 
 MIN_GCSV5_GRIDFTP_VERSION=15.91
 # Used only in the RPM spec as a runtime dep on globus-connect-server54.
-MIN_GCSV5_VERSION=5.4.43
+MIN_GCSV5_VERSION=5.4.66
 
 PKG_CHECK_MODULES(
 	[GLOBUS],
