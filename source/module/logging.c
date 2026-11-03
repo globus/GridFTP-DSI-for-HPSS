@@ -106,7 +106,7 @@ build_timestamp(char * buffer, size_t buffer_size)
     time_t t = time(NULL);
     struct tm tm;
     localtime_r(&t, &tm);
-    memset(buffer, 0, sizeof(buffer_size));
+    memset(buffer, 0, buffer_size);
     strftime(buffer, buffer_size, "%c", &tm);
 }
 
