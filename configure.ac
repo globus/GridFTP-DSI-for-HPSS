@@ -43,23 +43,26 @@ MIN_GCSV5_GRIDFTP_VERSION=15.91
 # Used only in the RPM spec as a runtime dep on globus-connect-server54.
 MIN_GCSV5_VERSION=5.4.66
 
-PKG_CHECK_MODULES(
-	[GLOBUS],
-	[globus-gridftp-server >= $MIN_GCSV5_GRIDFTP_VERSION globus-common]
-)
-
 # Detect and reject Globus Community Toolkit 13.x (from EPEL): error on found,
-# not on missing — the inverse of normal PKG_CHECK_MODULES usage.
+# not on missing — the inverse of normal PKG_CHECK_MODULES usage. This runs
+# before the GLOBUS check below, which would otherwise reject 13.x first with
+# pkg-config's generic message.
 _REPO_URL="https://downloads.globus.org/globus-connect-server/stable/installers/repo/rpm/globus-repo-latest.noarch.rpm"
 _GCT_MSG="Globus Community Toolkit versions (13.x) are not compatible. \
 This happens when Globus is installed from EPEL. Use the RPM repo \
-definitions at $_REPO_URL and install globus-gridftp-server-devel version 12.x or 15.x."
+definitions at $_REPO_URL and install globus-gridftp-server-devel version \
+$MIN_GCSV5_GRIDFTP_VERSION or newer."
 
 PKG_CHECK_MODULES(
 	[GCT],
 	[globus-gridftp-server >= 13 globus-gridftp-server < 15],
 	[AC_MSG_ERROR($_GCT_MSG)],
 	[]
+)
+
+PKG_CHECK_MODULES(
+	[GLOBUS],
+	[globus-gridftp-server >= $MIN_GCSV5_GRIDFTP_VERSION globus-common]
 )
 
 
