@@ -1,4 +1,4 @@
-# Version format (Fedora style; see docs/versioning.adoc): 2.27 is a release,
+# Version format (Fedora style; see VERSIONING.md): 2.27 is a release,
 # 2.27~a1 an alpha, 2.27~rc1 a release candidate, and <base>+<feature>.N a
 # feature branch test build, e.g. 2.27~a1+stage.1.
 AC_INIT([globus-gridftp-server-hpss], [2.27~a1], [Globus <support@globus.org>])
@@ -212,7 +212,7 @@ AC_SUBST(HPSS_LIBS)
 # %%.*: strip first dot and everything after, leaving just the major number.
 AC_SUBST([MAJOR_VERSION], [${PACKAGE_VERSION%%.*}])
 # PACKAGE_VERSION may carry a ~ pre-release suffix (e.g., 2.25~a3) and/or a
-# +<feature>.N label (e.g., 2.27+stage.4, see docs/versioning.adoc), but the
+# +<feature>.N label (e.g., 2.27+stage.4, see VERSIONING.md), but the
 # loader needs a plain integer. #*. strips the major prefix; %%~* and %%+*
 # strip the suffix and label. Glob bracket expressions are avoided because m4
 # treats square brackets as quotes.
