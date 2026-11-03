@@ -13,17 +13,18 @@ If there is no RPM for your HPSS and OS versions, build one as described below.
 
 ## Building RPMs for your OS and HPSS Versions
 
-RPM building and development require these packages:
-* make
-* gcc
-* autoconf
-* automake
-* libtool
-* rpm-build
-* openssl
-* globus-gridftp-server-devel
-* libtirpc-devel
-* hpss-lib-devel
+Building requires GCC 8 or newer and these packages:
+```shell
+$ sudo dnf install make gcc autoconf automake libtool pkgconf-pkg-config \
+      rpm-build openssl-devel jansson-devel libtirpc-devel \
+      globus-gridftp-server-devel hpss-lib-devel
+```
+
+`globus-gridftp-server-devel` must be version 15.91 or newer from the Globus
+repository; install the
+[Globus repo RPM](https://downloads.globus.org/globus-connect-server/stable/installers/repo/rpm/globus-repo-latest.noarch.rpm)
+first. The Globus Community Toolkit packages in EPEL (version 13.x) are not
+compatible. `hpss-lib-devel` comes with the HPSS client installation.
 
 I highly recommend building the RPM from source distributions available on the [release page](https://github.com/globus/GridFTP-DSI-for-HPSS/releases). Download the source for the latest release, extracts its contents then from within the source directory build the RPM:
 ```shell
