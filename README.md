@@ -39,10 +39,25 @@ HPSS installation that `/opt/hpss` points to. The build replaces
 
 ## Development
 
+From a git checkout, configure with debug flags, build, and run the unit
+tests:
 ```shell
-$ git clean -f -d -x
 $ make -f Makefile.bootstrap develop
+$ make
+$ make check
 ```
+
+`develop` configures against the HPSS installation at `/opt/hpss`. To use a
+different one, run the configure step yourself:
+```shell
+$ autoreconf -i
+$ CFLAGS="-Wall -ggdb3 -O2 -Werror=format-security" ./configure --with-hpss=<path>
+$ make
+```
+
+`develop` skips `autoreconf` if `configure` exists and `./configure` if
+`Makefile` exists. To start over, run `git clean -f -d -x`. It deletes every
+untracked file in the tree, so commit or save new files first.
 
 To see recent changes to the code base, see the [ChangeLog](ChangeLog).
 
