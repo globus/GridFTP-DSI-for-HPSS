@@ -97,7 +97,7 @@ build_log_entry(log_type_t type, const char * message_format, va_list ap)
 static void
 send_to_gridftp_log(globus_gfs_log_type_t type, const char * entry)
 {
-    globus_gfs_log_message(type, entry);
+    globus_gfs_log_message(type, "%s", entry);
 }
 
 static void
