@@ -25,13 +25,4 @@ stage(globus_gfs_operation_t      Operation,
       globus_gfs_command_info_t * CommandInfo,
       commands_callback           Callback);
 
-// Utils entry point
-globus_result_t
-stage_ex(
-    const char   * Path,
-    int            Timeout,
-    const char   * TaskID,
-    hpss_reqid_t * RequestID,
-    residency_t  * Residency);
-
 #endif /* HPSS_DSI_STAGE_H */
