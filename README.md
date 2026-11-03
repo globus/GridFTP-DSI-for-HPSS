@@ -17,7 +17,7 @@ for the most recent installation instructions.
 
 RPMs are provided for HPSS/OS versions for sites that have graciously provided
 me with development access. Check the
-[release page](https://github.com/JasonAlt/GridFTP-DSI-for-HPSS/releases)
+[release page](https://github.com/globus/GridFTP-DSI-for-HPSS/releases)
 for RPMs for your HPSS/OS versions. If no RPM is avialable for your
 configuration, you'll need to build the RPM as described below. Please consider
 making development resources available for your configuration so that I can
@@ -37,7 +37,7 @@ RPM building and development require these packages:
 * libtirpc-devel
 * hpss-lib-devel
 
-I highly recommend building the RPM from source distributions available on the [release page](https://github.com/JasonAlt/GridFTP-DSI-for-HPSS/releases). Download the source for the latest release, extracts its contents then from within the source directory build the RPM:
+I highly recommend building the RPM from source distributions available on the [release page](https://github.com/globus/GridFTP-DSI-for-HPSS/releases). Download the source for the latest release, extracts its contents then from within the source directory build the RPM:
 ```shell
 $ make -f Makefile.bootstrap release
 ```
