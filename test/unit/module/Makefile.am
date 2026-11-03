@@ -9,7 +9,7 @@ TESTS = $(check_PROGRAMS)
 FRAMEWORK = $(top_srcdir)/test/framework
 MODULE= $(top_srcdir)/source/module
 
-# -rdynamic forces the DSI to use our mocks/hooks
+# -rdynamic forces the DSI to use our mocks
 AM_CPPFLAGS= \
 	$(MODULE_CPP_FLAGS) \
 	-I$(FRAMEWORK)   \

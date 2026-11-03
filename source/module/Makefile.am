@@ -13,7 +13,6 @@ SOURCES = _globus_gridftp_server.h \
           fixups.c        \
           fixups.h        \
           gcsv5.c         \
-          hooks.c         \
           hpss.c          \
           hpss.h          \
           hpss_error.c    \
@@ -36,8 +35,6 @@ SOURCES = _globus_gridftp_server.h \
           stor.h          \
           local_strings.c \
           local_strings.h \
-          test.c          \
-          test.h          \
           utils.c         \
           utils.h
 
@@ -49,12 +46,6 @@ include Makefile.rules
 AM_CPPFLAGS=$(MODULE_CPP_FLAGS)
 AM_CFLAGS=$(MODULE_C_FLAGS)
 
-AM_LDFLAGS=                                                \
-	$(MODULE_LD_FLAGS)                                 \
-	-Wl,--wrap=hpss_PIOExecute                         \
-	-Wl,--wrap=globus_gridftp_server_begin_transfer    \
-	-Wl,--wrap=globus_gridftp_server_finished_transfer \
-	-Wl,--wrap=getpwnam_r                              \
-	-Wl,--wrap=hpss_LoadDefaultThreadState
+AM_LDFLAGS=$(MODULE_LD_FLAGS)
 
 libglobus_gridftp_server_hpss_real_la_LIBADD=$(MODULE_LIBS)
