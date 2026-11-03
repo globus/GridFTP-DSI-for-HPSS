@@ -72,8 +72,7 @@ static void logout();
  *  HPSS supports 'unix' and 'krb5' for authentication. It supports 'unix' and
  * 'ldap' for authorization. The authentication portion is something we have
  * dealt with for years; the admin configures the DSI to use a specific
- * mechanism which tells the HPSS API how to send the keytab to HPSS. There are
- * even env vars which tell which method is being used (see authenticate.c).
+ * mechanism which tells the HPSS API how to send the keytab to HPSS.
  *
  * Authorization seems to be a little more illusive though. The admin configures
  * the node to use one or the other in /var/hpss/etc/authz.conf. There are no
