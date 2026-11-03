@@ -196,7 +196,7 @@ check_request_status(hpss_reqid_t RequestID, bitfile_id_t *BitfileID, int *Statu
     switch (*Status)
     {
     case HPSS_STAGE_STATUS_UNKNOWN:
-        WARN("Stage request status UNKNOWN");
+        DEBUG("Stage request status UNKNOWN");
         break;
     case HPSS_STAGE_STATUS_ACTIVE:
         DEBUG("Stage request status ACTIVE");
