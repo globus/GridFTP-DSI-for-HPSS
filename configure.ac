@@ -81,6 +81,8 @@ HPSS_MAJOR=$(awk '/#define HPSS_MAJOR_VERSION/ {gsub(/^0+/, "", $3); print $3}' 
              "${HPSS_ROOT}/include/hpss_version.h")
 HPSS_MINOR=$(awk '/#define HPSS_MINOR_VERSION/ {gsub(/^0+/, "", $3); print $3}' \
              "${HPSS_ROOT}/include/hpss_version.h")
+AC_DEFINE_UNQUOTED([HPSS_TAG], ["hpss${HPSS_MAJOR}.${HPSS_MINOR}"],
+    [HPSS major and minor version for the library ident string])
 
 AS_IF([test "$HPSS_MAJOR" -lt 7 || { test "$HPSS_MAJOR" -eq 7 && test "$HPSS_MINOR" -lt 3; }],
     [AC_MSG_ERROR([HPSS ${HPSS_MAJOR}.${HPSS_MINOR} is not supported. This project requires HPSS >= 7.3.])])
