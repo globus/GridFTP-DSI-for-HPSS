@@ -2,7 +2,7 @@ Summary: HPSS Connector for Globus
 Name: @PACKAGE_NAME@-@HPSS_MAJOR@.@HPSS_MINOR@
 Version: @PACKAGE_VERSION@
 Release: 1%{?dist}+gcsv5
-License: ASL 2.0
+License: Globus Connect Community Source Code License Agreement Version 1.0 and NCSA
 URL: https://github.com/globus/GridFTP-DSI-for-HPSS
 Source: @PACKAGE_NAME@-%{version}.tar.gz
 Group: System Environment/Libraries
@@ -55,6 +55,7 @@ install -m 644 data/hpss_debug $RPM_BUILD_ROOT/etc/gridftp.d/
 
 %files
 %defattr(-,root,root,-)
+%license LICENSE
 /usr/lib64/*
 %config(noreplace) /etc/gridftp.d/hpss_debug
 
