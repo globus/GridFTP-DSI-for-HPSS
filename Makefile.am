@@ -24,4 +24,4 @@ rpm:: dist rpmmacros rpmbuild_dirs
 	@rpmbuild -bb --nodeps ./rpmbuild/SPECS/globus-gridftp-server-hpss.spec
 	@cp rpmbuild/RPMS/x86_64/* .
 
-EXTRA_DIST=data Makefile.bootstrap
+EXTRA_DIST=data Makefile.bootstrap LICENSE README.xdr
