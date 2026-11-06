@@ -500,8 +500,9 @@ stage(globus_gfs_operation_t     Operation,
     if (result)
         goto cleanup;
 
-    time_t start_time   = time(NULL);
-    int    time_elapsed = 0;
+    time_t start_time      = time(NULL);
+    int    time_elapsed    = 0;
+    int    have_request_id = 0;
     while (residency == RESIDENCY_ARCHIVED && !time_elapsed)
     {
         result = check_file_residency(CommandInfo->pathname, &residency);
@@ -510,7 +511,13 @@ stage(globus_gfs_operation_t     Operation,
         if (residency != RESIDENCY_ARCHIVED)
             break;
 
-        _generate_request_id(task_id, &bitfile_id, &request_id);
+        // The request ID only depends on the task and the file, so build it
+        // once; _generate_request_id() warns each time it has no task ID.
+        if (!have_request_id)
+        {
+            _generate_request_id(task_id, &bitfile_id, &request_id);
+            have_request_id = 1;
+        }
 
         int status;
         result = check_request_status(request_id, &bitfile_id, &status);
