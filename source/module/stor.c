@@ -359,7 +359,7 @@ stor_pio_callout(char     * Buffer,
             if (stor_info->Eof && stor_info->CurConnCnt == 0)
             {
                 if (copied_length != *Length &&
-                    (copied_length + offset_needed) !=
+                    (Offset + copied_length) !=
                         stor_info->TransferInfo->alloc_size)
                     result =
                         GlobusGFSErrorGeneric("Premature end of data transfer");
