@@ -45,10 +45,10 @@ call to dlopen() but I was unsuccessful. Not to say it is not possible, but I fo
 another way, one that should be transparent to all but myself.
 
   Instead, I moved the bare-bones of the DSI (the portion the gridftp server expects
-to be in the module) into loaders/hpss_local.c. When that module is loaded, it will
-dlopen(RTLD_DEEPBIND) the 'real' module 'hpss_real_local'. This works! But there are
-some very strict and interesting rules on the linking requirements of libtirpc to
-make this work.
+to be in the module) into source/loader/hpss.c. When that module is loaded, it will
+dlopen(RTLD_DEEPBIND) the 'real' module, libglobus_gridftp_server_hpss_real.so. This
+works! But there are some very strict and interesting rules on the linking
+requirements of libtirpc to make this work.
 
 * If this module were a shared library linked directly to the process, then libtirpc
   must be linked to the binary (before libc) in order for libtirpc's RPC/XDR
@@ -69,7 +69,7 @@ by clients such as this module in order to build correctly, we must source HPSS'
 Makefile to get the proper values. However, since CC is now polluted with -ltirpc in
 the HPSS Makefiles to make it work, we are sunk because our loader picks up -ltirpc
 violating the third bullet above. In order to overcome this, the source was broken 
-down into loaders/ and module/ to keep the build sane.
+down into source/loader/ and source/module/ to keep the build sane.
 
 To summarize:
 
