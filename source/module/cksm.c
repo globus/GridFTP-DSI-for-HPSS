@@ -90,6 +90,16 @@ cksm_start_markers(cksm_marker_t **Marker, globus_gfs_operation_t Operation)
     return result;
 }
 
+/*
+ * globus_callback_unregister() does not wait for a marker callback that is
+ * already running; it only keeps the callback from being scheduled again.
+ * If cksm_send_markers() is running when this is called, it can still touch
+ * the marker after the mutex is destroyed and the marker is freed. The
+ * window is one callback run per update interval. Closing it would mean
+ * waiting for the callback to finish, which can block while it is inside
+ * globus_gridftp_server_intermediate_command(), so we accept the race
+ * rather than risk a hang.
+ */
 void
 cksm_stop_markers(cksm_marker_t *Marker)
 {
@@ -326,6 +336,7 @@ cleanup:
     {
         if (cksm_info)
         {
+            cksm_stop_markers(cksm_info->Marker);
             EVP_MD_CTX_free(cksm_info->MD5Context);
             if (cksm_info->FileFD != -1)
                 Hpss_Close(cksm_info->FileFD);
