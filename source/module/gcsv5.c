@@ -205,7 +205,7 @@ login(const char *  AuthenticationMech,
     if (retval != 0)
     {
         *ErrorMsg = "A system error occurred while looking up user's HPSS "
-                    "account with getpwname_r.";
+                    "account with getpwnam_r.";
         return errno;
     }
 

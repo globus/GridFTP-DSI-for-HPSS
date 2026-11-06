@@ -26,7 +26,6 @@ missing
 *.swp
 
 source/loader/version.h
-source/module/Makefile.rules
 test-driver
 test/framework/libframework.a
 packaging/fedora/globus-gridftp-server-hpss.spec

@@ -73,7 +73,4 @@ pio_start(hpss_pio_operation_t           PioOpType,
           pio_transfer_complete_callback XferCmpltCB,
           void *                         UserArg);
 
-globus_result_t
-pio_end();
-
 #endif /* HPSS_DSI_PIO_H */
