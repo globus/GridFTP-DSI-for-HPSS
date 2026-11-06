@@ -7,7 +7,7 @@ AM_INIT_AUTOMAKE([-Wall -Werror foreign])
 
 AM_PROG_AR                  # locate the archiver; required when libtool builds static libs
 AC_CONFIG_MACRO_DIR([m4])   # tell aclocal to search m4/ for third-party macros (e.g. libtool)
-LT_INIT                     # initialize libtool for portable shared/static library builds
+LT_INIT([disable-static])   # build only the shared libraries; nothing links them statically
 AC_PROG_CC                  # locate and test the C compiler; sets CC, CFLAGS, GCC
 
 #
