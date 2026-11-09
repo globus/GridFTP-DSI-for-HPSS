@@ -734,8 +734,6 @@ Hpss_PIOExportGrp(
               PTR(Buffer),
               PTR(BufLength));
 
-    memset(Buffer, 0, *BufLength);
-
     Hpss_ClearLastHPSSErrno();
     int rv = hpss_PIOExportGrp(StripeGroup, Buffer, BufLength);
     hpss_errno_state_t errno_state = Hpss_GetLastHPSSErrno();
