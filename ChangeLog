@@ -1,3 +1,10 @@
+Version 3.0~a1: Mon Nov  9 21:15:47 UTC 2026
+	- Require HPSS 10.3 or newer; support for older HPSS releases is
+	  removed.
+	- Drop the +gcsv5 tag from the RPM release.
+	- Fix Hpss_PIOExportGrp() clearing memory next to the caller's buffer
+	  pointer before the HPSS call.
+
 Version 2.27: Wed Dec 16 12:49:35 UTC 2026
 	Changes that need admin action:
 	- The HPSS_DSI_LOGIN_NAME environment variable is no longer
