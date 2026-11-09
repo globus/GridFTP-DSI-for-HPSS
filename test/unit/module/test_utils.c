@@ -12,7 +12,6 @@ static globus_result_t
     bitfile_id_t                *  BitfileID,
     hpss_reqid_t                *  CallbackID);
 
-#if HPSS_MAJOR_VERSION >= 8
 static globus_result_t
 (*_hpss_reqid_to_string)(
     const hpss_reqid_t          *  RequestID,
@@ -22,7 +21,6 @@ static globus_result_t
 (*_string_to_hpss_reqid)(
     const char                  *  UUIDString,
     hpss_reqid_t                *  RequestID);
-#endif // HPSS_MAJOR_VERSION >= 8
 
 void
 test_is_valid_uuid(void * Arg)
@@ -60,15 +58,6 @@ test_generate_callback_id(void * Arg)
     result = _generate_callback_id(task_id, NULL, &callback_id);
     ASSERT(result == GLOBUS_SUCCESS);
 
-#if HPSS_MAJOR_VERSION == 7
-    // In HPSS 7.x, hpss_reqid_t was an unsigned
-    unsigned expected_value =
-        (((0x7c ^ 0xf7 ^ 0x9f ^ 0x01) << 24) & 0xFF000000) |
-        (((0x15 ^ 0xf1 ^ 0xb6 ^ 0xe2) << 16) & 0x00FF0000) |
-        (((0x06 ^ 0x45 ^ 0xdf ^ 0xc7) <<  8) & 0x0000FF00) |
-        (((0xfd ^ 0xfd ^ 0x04 ^ 0x7f) <<  0) & 0x000000FF);
-    ASSERT(callback_id == expected_value);
-#else // HPSS_MAJOR_VERSION >= 8
     // In HPSS 8.x+, hpss_reqid_t was an hpss_uuid_t
     ASSERT(callback_id.time_low == 0x7c1506fd);
     ASSERT(callback_id.time_mid == 0xf7f1);
@@ -81,28 +70,11 @@ test_generate_callback_id(void * Arg)
     ASSERT((unsigned char)callback_id.node[3] == (unsigned char)0xe2);
     ASSERT((unsigned char)callback_id.node[4] == (unsigned char)0xc7);
     ASSERT((unsigned char)callback_id.node[5] == (unsigned char)0x7f);
-#endif // HPSS_MAJOR_VERSION >= 8
 
     //
     // If BitfileID is not NULL, CallbackID consists of TaskID ^ BitfileID
     //
     // Bitfile ID is "92185e1e-48c8-424a-924e-dda3b3047353";
-#if HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4
-    // BitfileID is a hpssoid_t for <= HPSS 7.4. We use the ObjectID field (hpss_uuid_t)
-    // for this calculation.
-    bitfile_id.ObjectID
-    bitfile_id.ObjectID.time_low == 0x92185e1e);
-    bitfile_id.ObjectID.time_mid == 0x48c8);
-    bitfile_id.ObjectID.time_hi_and_version == 0x424a);
-    bitfile_id.ObjectID.clock_seq_hi_and_reserved == 0x92);
-    bitfile_id.ObjectID.clock_seq_low == 0x4e);
-    bitfile_id.ObjectID.node[0] == (char)0xdd);
-    bitfile_id.ObjectID.node[1] == (char)0xa3);
-    bitfile_id.ObjectID.node[2] == (char)0xb3);
-    bitfile_id.ObjectID.node[3] == (char)0x04);
-    bitfile_id.ObjectID.node[4] == (char)0x73);
-    bitfile_id.ObjectID.node[5] == (char)0x53);
-#else // HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4
     // BitfileID is a bfs_bitfile_obj_handle_t for >= HPSS 7.5. We use  the BfId.Bytes
     // field for this calculation.
     bitfile_id.BfId.Bytes[0] = 0x92;
@@ -121,20 +93,10 @@ test_generate_callback_id(void * Arg)
     bitfile_id.BfId.Bytes[13] = 0x04;
     bitfile_id.BfId.Bytes[14] = 0x73;
     bitfile_id.BfId.Bytes[15] = 0x53;
-#endif // HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4
 
     result = _generate_callback_id(task_id, &bitfile_id, &callback_id);
     ASSERT(result == GLOBUS_SUCCESS);
 
-#if HPSS_MAJOR_VERSION == 7
-    // In HPSS 7.x, hpss_reqid_t was an unsigned
-    expected_value =
-        (((0x7c ^ 0x92 ^ 0xf7 ^ 0x48 ^ 0x9f ^ 0x92 ^ 0x01 ^ 0xb3 ) << 24) & 0xFF000000) |
-        (((0x15 ^ 0x18 ^ 0xf1 ^ 0xc8 ^ 0xb6 ^ 0x4e ^ 0xe2 ^ 0x04 ) << 16) & 0x00FF0000) |
-        (((0x06 ^ 0x5e ^ 0x45 ^ 0x42 ^ 0xdf ^ 0xdd ^ 0xc7 ^ 0x73 ) <<  8) & 0x0000FF00) |
-        (((0xfd ^ 0x1e ^ 0xfd ^ 0x4a ^ 0x04 ^ 0xa3 ^ 0x7f ^ 0x53 ) <<  0) & 0x000000FF);
-    ASSERT(callback_id == expected_value);
-#else // HPSS_MAJOR_VERSION >= 8
     // In HPSS 8.x+, hpss_reqid_t was an hpss_uuid_t
     // Bitfile ID is "92185e1e-48c8-424a-924e-dda3b3047353";
     ASSERT(callback_id.time_low == (0x7c1506fd ^ 0x92185e1e));
@@ -148,10 +110,8 @@ test_generate_callback_id(void * Arg)
     ASSERT((unsigned char)callback_id.node[3] == (unsigned char)(0xe2 ^ 0x04));
     ASSERT((unsigned char)callback_id.node[4] == (unsigned char)(0xc7 ^ 0x73));
     ASSERT((unsigned char)callback_id.node[5] == (unsigned char)(0x7f ^ 0x53));
-#endif // HPSS_MAJOR_VERSION >= 8
 }
 
-#if HPSS_MAJOR_VERSION >= 8
 // Prior to HPSS v8, hpss_reqid_t was an unsigned. As of HPSS v8, it is a hpss_uuid_t.
 // We only support these functions in HPSS v8+.
 void
@@ -214,7 +174,6 @@ test_string_to_hpss_reqid(void * Arg)
     result = _string_to_hpss_reqid("Hello World", &request_id);
     ASSERT(result != GLOBUS_SUCCESS);
 }
-#endif // HPSS_MAJOR_VERSION >= 8
 
 test_status_t
 test_setup(void * Arg)
@@ -224,7 +183,6 @@ test_setup(void * Arg)
     if (!_generate_callback_id)
         _generate_callback_id = lookup_symbol("generate_callback_id");
 
-#if HPSS_MAJOR_VERSION >= 8
     if (!_hpss_reqid_to_string)
         _hpss_reqid_to_string = lookup_symbol("hpss_reqid_to_string");
 
@@ -232,7 +190,6 @@ test_setup(void * Arg)
         _string_to_hpss_reqid = lookup_symbol("string_to_hpss_reqid");
 
     return TEST_SUCCESS;
-#endif // HPSS_MAJOR_VERSION >= 8
 }
 
 
@@ -243,10 +200,8 @@ struct test_suite TEST_SUITE = {
         {"test_is_valid_uuid",      test_is_valid_uuid},
         {"test_generate_callback_id", test_generate_callback_id},
 
-#if HPSS_MAJOR_VERSION >= 8
         {"test_hpss_reqid_to_string", test_hpss_reqid_to_string},
         {"test_string_to_hpss_reqid", test_string_to_hpss_reqid},
-#endif // HPSS_MAJOR_VERSION >= 8
         {NULL,  NULL},
     }
 };

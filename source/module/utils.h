@@ -18,13 +18,8 @@
  * the bitfile ID lives.
  */
 
-#if (HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION > 4) || HPSS_MAJOR_VERSION >= 8
   #define bitfile_id_t bfs_bitfile_obj_handle_t
   #define ATTR_TO_BFID(x) (x.Attrs.BitfileObj.BfId)
-#else
-  #define bitfile_id_t hpssoid_t
-  #define ATTR_TO_BFID(x) (x.Attrs.BitfileId)
-#endif
 
 /*
  * Returns True if UUIDString is a non-null value with the format:
@@ -55,7 +50,6 @@ generate_callback_id(
     bitfile_id_t                *  BitfileID,
     hpss_reqid_t                *  CallbackID);
 
-#if HPSS_MAJOR_VERSION >= 8
 /*
  * Converts a hpss_reqid_t * (aka a hpss_uuid_t) to a UUID in string format:
  *   ex. hpss_request_id * => "ddfeb23c-53ee-435b-8318-a2c4fb2519d2"
@@ -77,6 +71,5 @@ globus_result_t
 string_to_hpss_reqid(
     const char                  *  UUIDString,
     hpss_reqid_t                *  RequestID);
-#endif // HPSS_MAJOR_VERSION >= 8
 
 #endif /* HPSS_DSI_UTILS_H */

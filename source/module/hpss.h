@@ -90,27 +90,15 @@ Hpss_FilesetGetAttributes(
     const char                  *  Name,            // IN
     const uint64_t              *  FilesetId,       // IN
     const ns_ObjHandle_t        *  FilesetHandle,   // IN
-#if (HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4)
-    const hpss_uuid_t           *  CoreServerUUID,  // IN
-#else
     const hpss_srvr_id_t        *  CoreServerID,    // IN
-#endif
     ns_FilesetAttrBits_t           FilesetAttrBits, // IN
     ns_FilesetAttrs_t           *  FilesetAttrs);   // OUT
 
-#if (HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4)
-int
-Hpss_GetAsynchStatus(
-    signed32                       CallBackId,
-    hpssoid_t                   *  BitfileID,
-    signed32                    *  Status);
-#else
 int
 Hpss_GetAsyncStatus(
     hpss_reqid_t                   CallBackId, // IN
     bfs_bitfile_obj_handle_t    *  BitfileObj, // IN (incorrect in hpss_api.h)
     int32_t                     *  Status);    // OUT
-#endif
 
 char *
 Hpss_Getenv(const char *Env); // IN
@@ -158,12 +146,10 @@ Hpss_Open(
     const hpss_cos_priorities_t *  HintsPri,  // IN
     hpss_cos_hints_t            *  HintsOut); // OUT
 
-#if HPSS_MAJOR_VERSION >= 8
 int
 Hpss_OpendirHandle(
     const ns_ObjHandle_t        *  DirHandle, // IN
     const sec_cred_t            *  Ucred);    // IN
-#endif
 
 signed32
 Hpss_ParseAuthString(
@@ -212,7 +198,6 @@ Hpss_PIOStart(
     hpss_pio_params_t           *  InputParams,  // IN/OUT
     hpss_pio_grp_t              *  StripeGroup); // OUT
 
-#if HPSS_MAJOR_VERSION >= 8
 int
 Hpss_ReadAttrsPlus(
     int                            Dirdes,     // IN
@@ -222,18 +207,6 @@ Hpss_ReadAttrsPlus(
     uint32_t                    *  End,        // OUT
     uint64_t                    *  OffsetOut,  // OUT
     ns_DirEntry_t               *  DirentPtr); // OUT
-#else
-int
-Hpss_ReadAttrsHandle(
-    const ns_ObjHandle_t        *  ObjHandle,     // IN
-    uint64_t                       OffsetIn,      // IN
-    const sec_cred_t            *  Ucred,         // IN
-    uint32_t                       BufferSize,    // IN
-    uint32_t                       GetAttributes, // IN
-    uint32_t                    *  End,           // OUT
-    uint64_t                    *  OffsetOut,     // OUT
-    ns_DirEntry_t               *  DirentPtr);    // OUT
-#endif
 
 int
 Hpss_Readlink(
@@ -287,11 +260,7 @@ Hpss_StageCallBack(
     bfs_callback_addr_t         *  CallBackPtr,  // IN
     uint32_t                       Flags,        // IN
     hpss_reqid_t                *  ReqID,        // OUT
-#if (HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4)
-    hpssoid_t                   *  BitfileID);   // OUT
-#else
     bfs_bitfile_obj_handle_t    *  BitfileObj);  // OUT
-#endif
 
 int
 Hpss_Stat(
@@ -321,20 +290,12 @@ Hpss_UnlinkHandle(
     const char                  *  Path,      // IN
     const sec_cred_t            *  Ucred);    // IN
 
-#if (HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4)
-int
-Hpss_UserAttrGetAttrs(
-    char                        *  Path,
-    hpss_userattr_list_t        *  Attr,
-    int                            XMLFlag);
-#else
 int
 Hpss_UserAttrGetAttrs(
     const char                  *  Path,     // IN
     hpss_userattr_list_t        *  Attr,     // IN/OUT
     int                            XMLFlag,  // IN
     int                            XMLSize); // IN
-#endif
 
 int
 Hpss_UserAttrSetAttrs(
@@ -347,7 +308,6 @@ Hpss_Utime(
     const char                  *  Path,   // IN
     const struct utimbuf        *  Times); // IN
 
-#if (HPSS_MAJOR_VERSION == 9 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 9
 int
 HpssAPI_StageBatchInit(
     hpss_stage_batch_t          * Batch, // IN
@@ -387,6 +347,5 @@ Hpss_GetBatchAsynchStatus(
    hpss_stage_status_type_t        Type,        // IN
    hpss_stage_batch_status_t    *  Status);     // OUT
 
-#endif // (HPSS_MAJOR_VERSION == 9 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 9
 
 #endif /* _HPSS_H_ */

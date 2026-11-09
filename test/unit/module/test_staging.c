@@ -29,7 +29,6 @@
  */
 #include "driver.h"
 
-#if (HPSS_MAJOR_VERSION == 9 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 9
 
 struct test_suite_arg {
     int UNUSED;
@@ -782,14 +781,3 @@ static test_suite_arg_t test_suite_arg;
 
 void * TEST_SUITE_ARG = &test_suite_arg;
 
-#else // Batch staging needs HPSS 9.3 or newer
-
-struct test_suite TEST_SUITE = {
-    .test_cases = (struct test_case[]) {
-        {.name = NULL}
-    }
-};
-
-void * TEST_SUITE_ARG = NULL;
-
-#endif // HPSS 9.3 or newer

@@ -116,13 +116,9 @@ struct _error_fields {
 static bool
 _request_id_is_unset(hpss_reqid_t RequestID)
 {
-#if HPSS_MAJOR_VERSION < 8
-    return RequestID == 0;
-#else
     hpss_reqid_t zero;
     memset(&zero, 0, sizeof(zero));
     return memcmp(&RequestID, &zero, sizeof(zero)) == 0;
-#endif
 }
 
 static void

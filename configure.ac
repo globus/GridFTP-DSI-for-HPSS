@@ -91,72 +91,63 @@ HPSS_MINOR=$(awk '/#define HPSS_MINOR_VERSION/ {gsub(/^0+/, "", $3); print $3}' 
 AC_DEFINE_UNQUOTED([HPSS_TAG], ["hpss${HPSS_MAJOR}.${HPSS_MINOR}"],
     [HPSS major and minor version for the library ident string])
 
-AS_IF([test "$HPSS_MAJOR" -lt 7 || { test "$HPSS_MAJOR" -eq 7 && test "$HPSS_MINOR" -lt 3; }],
-    [AC_MSG_ERROR([HPSS ${HPSS_MAJOR}.${HPSS_MINOR} is not supported. This project requires HPSS >= 7.3.])])
+AS_IF([test "$HPSS_MAJOR" -lt 10 || { test "$HPSS_MAJOR" -eq 10 && test "$HPSS_MINOR" -lt 3; }],
+    [AC_MSG_ERROR([HPSS ${HPSS_MAJOR}.${HPSS_MINOR} is not supported. This project requires HPSS >= 10.3.])])
 
-# HPSS < 7.5 did not have a pkg_config
-AS_IF([test "$HPSS_MAJOR" -gt 7 || { test "$HPSS_MAJOR" -eq 7 && test "$HPSS_MINOR" -ge 5; }],
-[
-    # Prepend HPSS lib dir; ${VAR:+:${VAR}} avoids a trailing colon when VAR is unset.
-    PKG_CONFIG_PATH="${HPSS_ROOT}/lib${PKG_CONFIG_PATH:+:${PKG_CONFIG_PATH}}"
-    export PKG_CONFIG_PATH
+# Prepend HPSS lib dir; ${VAR:+:${VAR}} avoids a trailing colon when VAR is unset.
+PKG_CONFIG_PATH="${HPSS_ROOT}/lib${PKG_CONFIG_PATH:+:${PKG_CONFIG_PATH}}"
+export PKG_CONFIG_PATH
 
-    # hpss.pc hardcodes prefix=/opt/hpss, so with --with-hpss the include and
-    # link paths would still point at /opt/hpss, which may be a different HPSS
-    # version. Override the prefix so they follow HPSS_ROOT; with the default
-    # root nothing changes.
-    _SAVE_PKG_CONFIG="${PKG_CONFIG}"
-    PKG_CONFIG="${PKG_CONFIG} --define-variable=prefix=${HPSS_ROOT}"
-    PKG_CHECK_MODULES(
+# hpss.pc hardcodes prefix=/opt/hpss, so with --with-hpss the include and
+# link paths would still point at /opt/hpss, which may be a different HPSS
+# version. Override the prefix so they follow HPSS_ROOT; with the default
+# root nothing changes.
+_SAVE_PKG_CONFIG="${PKG_CONFIG}"
+PKG_CONFIG="${PKG_CONFIG} --define-variable=prefix=${HPSS_ROOT}"
+PKG_CHECK_MODULES(
 	   [HPSS],
 	   [hpss],
 	   [_HPSS_LIB_FOUND=1],
 	   [_HPSS_LIB_FOUND=0],
    )
-    PKG_CONFIG="${_SAVE_PKG_CONFIG}"
+PKG_CONFIG="${_SAVE_PKG_CONFIG}"
 
-    # PKG_CHECK_MODULES returns a flat blob mixing preprocessor flags with linker
-    # flags; split into CPPFLAGS/LDFLAGS/LIBS so AC_CHECK_HEADERS and AC_CHECK_LIB
-    # can each receive only the subset they understand.
-    for f in $HPSS_CFLAGS $HPSS_LIBS
-    do
-        case $f in
-            -D*|-I*|-pthread|-fms-extensions|-m64)
-                _HPSS_CPPFLAGS="${_HPSS_CPPFLAGS}$f "
-                ;;
-            -l*)
-                _HPSS_LIBS="${_HPSS_LIBS}$f "
-                ;;
-            -L*|-Wl*)
-                _HPSS_LDFLAGS="${_HPSS_LDFLAGS}$f "
-                ;;
-            *)
-                echo Unexpected field $f, ignoring
-                ;;
-        esac
-    done
-
-    # HPSS 9's hpss.pc always prescribes an RPATH of /opt/hpss/lib; HPSS 11's
-    # prescribes none. Without an RPATH or RUNPATH the library finds libhpss
-    # only through the system loader configuration, so when hpss.pc supplies
-    # none, add /opt/hpss/lib to match HPSS 9.
-    case $_HPSS_LDFLAGS in
-        *-Wl,-rpath*)
+# PKG_CHECK_MODULES returns a flat blob mixing preprocessor flags with linker
+# flags; split into CPPFLAGS/LDFLAGS/LIBS so AC_CHECK_HEADERS and AC_CHECK_LIB
+# can each receive only the subset they understand.
+for f in $HPSS_CFLAGS $HPSS_LIBS
+do
+    case $f in
+        -D*|-I*|-pthread|-fms-extensions|-m64)
+            _HPSS_CPPFLAGS="${_HPSS_CPPFLAGS}$f "
+            ;;
+        -l*)
+            _HPSS_LIBS="${_HPSS_LIBS}$f "
+            ;;
+        -L*|-Wl*)
+            _HPSS_LDFLAGS="${_HPSS_LDFLAGS}$f "
             ;;
         *)
-            _HPSS_LDFLAGS="${_HPSS_LDFLAGS}-Wl,-rpath,/opt/hpss/lib "
+            echo Unexpected field $f, ignoring
             ;;
     esac
+done
 
-    HPSS_CPPFLAGS=$_HPSS_CPPFLAGS
-    HPSS_LDFLAGS=$_HPSS_LDFLAGS
-    HPSS_LIBS=$_HPSS_LIBS
-],
-[
-    HPSS_CPPFLAGS="-DLINUX -DLITTLEEND -I${HPSS_ROOT}/include"
-    HPSS_LDFLAGS="-L${HPSS_ROOT}/lib -Wl,-rpath,${HPSS_ROOT}/lib"
-    HPSS_LIBS="-lhpsskrb5auth -lhpssunixauth -lhpss -lhpsscs"
-])
+# HPSS 9's hpss.pc always prescribes an RPATH of /opt/hpss/lib; HPSS 11's
+# prescribes none. Without an RPATH or RUNPATH the library finds libhpss
+# only through the system loader configuration, so when hpss.pc supplies
+# none, add /opt/hpss/lib to match HPSS 9.
+case $_HPSS_LDFLAGS in
+    *-Wl,-rpath*)
+        ;;
+    *)
+        _HPSS_LDFLAGS="${_HPSS_LDFLAGS}-Wl,-rpath,/opt/hpss/lib "
+        ;;
+esac
+
+HPSS_CPPFLAGS=$_HPSS_CPPFLAGS
+HPSS_LDFLAGS=$_HPSS_LDFLAGS
+HPSS_LIBS=$_HPSS_LIBS
 
 # AC_CHECK_HEADERS reads CPPFLAGS; inject HPSS flags temporarily then restore.
 SAVE_CPPFLAGS="${CPPFLAGS}"

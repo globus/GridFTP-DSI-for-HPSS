@@ -2,9 +2,7 @@
  * HPSS includes
  */
 #include <hpss_version.h>
-#if HPSS_MAJOR_VERSION >= 8
 #include <hpss_RequestID.h>
-#endif
 #include <hpss_types.h>
 #if HPSS_MAJOR_VERSION < 11
 #include <hpss_uuid.h>
@@ -132,7 +130,6 @@ _bf_vv_attrib_t(
         PV_LIST_T(a.PVList));
 }
 
-#if (HPSS_MAJOR_VERSION >= 8 || HPSS_MINOR_VERSION > 4)
 char *
 _bfs_bitfile_obj_handle_t(
     struct pool                 *  pool,
@@ -160,7 +157,6 @@ _bfs_bitfile_obj_handle_t_ptr(
         HPSS_DISTRIBUTIONKEY_T(p->BfHash),
         UNSIGNED(p->ValidHash));
 }
-#endif
 
 char *
 _hpss_attrs_t(
@@ -182,11 +178,7 @@ _hpss_attrs_t_ptr(
         pool,
         "{"
             "Account=%s, "             // acct_rec_t
-#if HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4
-            "BitfileId=%s, "           // hpssoid_t
-#else
             "BitfileObj=%s, "          // bfs_bitfile_obj_handle_t
-#endif
             "Comment=%s, "             // char *
             "CompositePerms=%s, "      // uint32_t
             "COSId=%s, "               // uint32_t
@@ -196,11 +188,7 @@ _hpss_attrs_t_ptr(
             "FamilyId=%s, "            // uint32_t
             "FilesetHandle=%s, "       // ns_ObjHandle_t
             "FilesetId=%s, "           // uint64_t
-#if HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4
-            "FilesetRootId=%s, "       // uint64_t
-#else
             "FilesetRootObjectId=%s, " // uint64_t
-#endif
             "FilesetStateFlags=%s, "   // uint32_t
             "FilesetType=%s, "         // uint32_t
             "GID=%s, "                 // uint32_t
@@ -225,11 +213,7 @@ _hpss_attrs_t_ptr(
             "WriteCount=%s"            // uint32_t
         "}",
         ACCT_REC_T(p->Account),
-#if HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4
-        HPSSOID_T(p->BitfileId),
-#else
         BFS_BITFILE_OBJ_HANDLE_T(p->BitfileObj),
-#endif
         CHAR_PTR(p->Comment),
         HEX(p->CompositePerms),
         UNSIGNED(p->COSId),
@@ -239,11 +223,7 @@ _hpss_attrs_t_ptr(
         UNSIGNED(p->FamilyId),
         NS_OBJHANDLE_T(p->FilesetHandle),
         UNSIGNED64(p->FilesetId),
-#if HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4
-        UNSIGNED64(p->FilesetRootId),
-#else
         UNSIGNED64(p->FilesetRootObjectId),
-#endif
         UNSIGNED(p->FilesetStateFlags),
         UNSIGNED(p->FilesetType),
         UNSIGNED(p->GID),
@@ -347,9 +327,7 @@ _hpss_cos_md_t_ptr(
             "ReadOps=%s, "           // unsigned32
             "StageCode=%s, "         // unsigned32
             "AllocMethod=%s"         // unsigned32
-#if (HPSS_MAJOR_VERSION >= 8 || HPSS_MINOR_VERSION > 4)
             ", FileHashType=%s"      // hpss_hash_type_t
-#endif
         "}",
         UNSIGNED(p->COSId),
         UNSIGNED(p->HierId),
@@ -364,12 +342,8 @@ _hpss_cos_md_t_ptr(
         UNSIGNED(p->WriteOps),
         UNSIGNED(p->ReadOps),
         UNSIGNED(p->StageCode),
-#if HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4
-        UNSIGNED(p->AllocMethod));
-#else
         UNSIGNED(p->AllocMethod),
         HPSS_HASH_TYPE_T(p->FileHashType));
-#endif
 }
 
 char *
@@ -521,9 +495,7 @@ _hpss_trashrecord_t(
         pool,
         "{"
             "ParentId=%s, "           // u_signed64
-#if (HPSS_MAJOR_VERSION >= 8 || HPSS_MINOR_VERSION > 4)
             "ParentNsHash=%s, "       // hpss_distributionkey_t
-#endif
             "Handle=%s, "             // ns_ObjHandle_t
             "UID=%s, "                // unsigned32
             "RealmId=%s, "            // unsigned32
@@ -533,16 +505,12 @@ _hpss_trashrecord_t(
             "TimeModified=%s, "       // timestamp_sec_t
             "LengthAtDeleteTime=%s, " // u_signed64
             "BitfileId=%s, "          // hpssoid_t
-#if (HPSS_MAJOR_VERSION >= 8 || HPSS_MINOR_VERSION > 4)
             "BitfileHash=%s, "        // hpss_distributionkey_t
-#endif
             "Path=%s, "               // char[HPSS_MAX_TRASH_PATH]
             "Name=%s"                 // char[HPSS_MAX_TRASH_PATH]
         "}",
         UNSIGNED64(t.ParentId),
-#if (HPSS_MAJOR_VERSION >= 8 || HPSS_MINOR_VERSION > 4)
         HPSS_DISTRIBUTIONKEY_T(t.ParentNsHash),
-#endif
         NS_OBJHANDLE_T(t.Handle),
         UNSIGNED(t.UID),
         UNSIGNED(t.RealmId),
@@ -552,9 +520,7 @@ _hpss_trashrecord_t(
         TIMESTAMP_SEC_T(t.TimeModified),
         UNSIGNED64(t.LengthAtDeleteTime),
         HPSSOID_T(t.BitfileId),
-#if (HPSS_MAJOR_VERSION >= 8 || HPSS_MINOR_VERSION > 4)
         HPSS_DISTRIBUTIONKEY_T(t.BitfileHash),
-#endif
         CHAR_PTR(t.Path),
         CHAR_PTR(t.Name));
 }
@@ -577,15 +543,11 @@ _hpss_uuid_t_ptr(
     if (uuid_ptr == NULL)
         return PTR(uuid_ptr);
 
-#if HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4
-    // HPSS 7.3 and 7.4
-    signed32 status = 0;
-    uuid_to_string(uuid_ptr, &uuid_str, &status);
-#elif (HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION >= 5) || (HPSS_MAJOR_VERSION >= 8 && HPSS_MAJOR_VERSION <= 10)
-    // HPSS 7.5+, <= 10.x
+#if HPSS_MAJOR_VERSION < 11
+    // HPSS 10.x
     int status = 0;
     status = hpss_uuid_to_string(uuid_ptr, &uuid_str);
-#elif HPSS_MAJOR_VERSION >= 11
+#else
     // HPSS 11, no uuid->string function but a request_id is a hpss_uuid.
     // The caller owns the returned string. Success is status 0, as above.
     uuid_str = hpss_RequestIDtoString(uuid_ptr);
@@ -652,7 +614,6 @@ _hpss_xfileattr_t_ptr(
         BF_SC_ATTRIB_T(p->SCAttrib[4])); // HPSS_MAX_STORAGE_LEVELS
 }
 
-#if (HPSS_MAJOR_VERSION >= 8 || HPSS_MINOR_VERSION > 4)
 char *
 _hpss_srvr_id_t_ptr(
     struct pool                 *  pool,
@@ -662,7 +623,6 @@ _hpss_srvr_id_t_ptr(
         return PTR(p);
     return UNSIGNED(*p);
 }
-#endif
 
 char *
 _hpss_stat_t_ptr(
@@ -791,32 +751,6 @@ _hpssoid_t_ptr(
     struct pool                 *  pool,
     const hpssoid_t             *  p)
 {
-#if HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4
-    return _sprintf(
-        pool,
-        "{"
-            "ObjectID=%s, "            // hpss_uuid_t
-            "ServerDep1=%s, "          // unsigned32
-            "ServerDep2=%s, "          // unsigned16
-            "ServerDep3=%s, "          // unsigned16
-            "ServerDep4=%s, "          // byte
-            "ServerDep5=%s, "          // byte
-            "SecurityLevel={%s, %s}, " // byte[2]
-            "Reserved={%s, %s}, "      // byte[2]
-            "SubType=%s, "             // byte
-            "Type=%s"                  // byte
-        "}",
-        HPSS_UUID_T(p->ObjectID),
-        UNSIGNED(p->ServerDep1),
-        UNSIGNED16(p->ServerDep2),
-        UNSIGNED16(p->ServerDep3),
-        HEX8(p->ServerDep4),
-        HEX8(p->ServerDep5),
-        HEX8(p->SecurityLevel[0]), HEX8(p->SecurityLevel[1]),
-        HEX8(p->Reserved[0]), HEX8(p->Reserved[1]),
-        HEX8(p->SubType),
-        HEX8(p->Type));
-#else
     return _sprintf(
         pool,
         "{"
@@ -861,7 +795,6 @@ _hpssoid_t_ptr(
         HEX8(p->Bytes[16]),
         HEX8(p->Bytes[17]),
         HEX8(p->Bytes[18]));
-#endif
 }
 
 char *
@@ -921,9 +854,6 @@ _ns_filesetattrs_t_ptr(
             "FilesetId=%s, "             // u_signed64
             "FilesetName=%s, "           // char[HPSS_MAX_FS_NAME_LENGTH]
             "FilesetType=%s, "           // unsigned32
-#if HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4
-            "GatewayUUID=%s, "           // hpss_uuid_t
-#endif
             "StateFlags=%s, "            // unsigned32
             "SubSystemId=%s, "           // unsigned32
             "UserData=%s, "              // byte[NS_FS_MAX_USER_DATA]
@@ -941,16 +871,9 @@ _ns_filesetattrs_t_ptr(
         UNSIGNED64(p->FilesetId),
         CHAR_PTR(p->FilesetName),
         UNSIGNED(p->FilesetType),
-#if HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4
-        HPSS_UUID_T(p->GatewayUUID),
-#endif
         UNSIGNED(p->StateFlags),
         UNSIGNED(p->SubSystemId),
-#if HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4
-        BYTES_PTR(p->UserData),
-#else
         CHAR_PTR(p->UserData),
-#endif
         UNSIGNED64(p->DirectoryCount),
         UNSIGNED64(p->FileCount),
         UNSIGNED64(p->HardLinkCount),
@@ -974,24 +897,6 @@ _ns_objhandle_t_ptr(
     if (p == NULL)
         return PTR(p);
 
-#if HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4
-    return _sprintf(
-        pool,
-        "{"
-            "ObjId=%s, "        // u_signed64
-            "FileId=%s, "       // u_signed64
-            "Type=%s, "         // byte
-            "Flags=%s, "        // byte
-            "Generation=%s, "   // unsigned16
-            "CoreServerUUID=%s" // hpss_uuid_t
-        "}",
-        UNSIGNED64(p->ObjId),
-        UNSIGNED64(p->FileId),
-        HEX8(p->Type),
-        HEX8(p->Flags),
-        UNSIGNED16(p->Generation),
-        HPSS_UUID_T(p->CoreServerUUID));
-#else
     return _sprintf(
         pool,
         "{"
@@ -1012,7 +917,6 @@ _ns_objhandle_t_ptr(
         HEX8(p->Flags),
         UNSIGNED64(p->Generation),
         HPSS_SRVR_ID_T(p->CoreServerId));
-#endif
 }
 
 char *
@@ -1073,7 +977,6 @@ _pv_list_t_ptr(
         _pv_list_element_t_array(pool, l->List.List_val, l->List.List_len));
 }
 
-#if HPSS_MAJOR_VERSION >= 10
 char *
 _hpss_group_ids_t_ptr(
     struct pool                 *  pool,
@@ -1093,7 +996,6 @@ _hpss_group_ids_t_ptr(
         UNSIGNED(p->List.List_len),
         UNSIGNED_ARRAY(p->List.List_val, p->List.List_len));
 }
-#endif /* HPSS_MAJOR_VERSION >= 10 */
 
 char *
 _sec_cred_t_ptr(
@@ -1130,11 +1032,7 @@ _sec_cred_t_ptr(
         ACCT_REC_T(p->DefAccount),
         ACCT_REC_T(p->CurAccount),
         UNSIGNED(p->NumGroups),
-#if HPSS_MAJOR_VERSION < 10
-        UNSIGNED_ARRAY(p->AltGroups, p->NumGroups));
-#else /* HPSS_MAJOR_VERSION < 10 */
         _hpss_group_ids_t_ptr(pool, &p->AltGroups));
-#endif /* HPSS_MAJOR_VERSION < 10 */
 }
 
 char *
@@ -1147,7 +1045,6 @@ _timestamp_sec_t_ptr(
     return TIMESTAMP_SEC_T(*p);
 }
 
-#if (HPSS_MAJOR_VERSION == 9 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 9
 
 char *
 _hpss_object_handle_t(
@@ -1352,4 +1249,3 @@ _hpss_stage_batch_status_t_ptr(
         UNSIGNED(p->StatusList.StatusList_len),
         _hpss_stage_status_t_array(pool, p->StatusList.StatusList_val, p->StatusList.StatusList_len));
 }
-#endif // (HPSS_MAJOR_VERSION == 9 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 9

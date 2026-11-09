@@ -126,11 +126,7 @@
  * Fallback to a constant request ID for stage requests when a task ID is not
  * avilable so that we can query the stage request status between processes.
  */
-#if HPSS_MAJOR_VERSION >= 8
 static hpss_reqid_t DEFAULT_REQUEST_ID = {0xdeadbeef, 0xdead, 0xbeef, 0xde, 0xad, {0xbe, 0xef, 0xde, 0xad, 0xbe, 0xef}};
-#else
-static hpss_reqid_t DEFAULT_REQUEST_ID = 0xDEADBEEF;
-#endif
 
 static void
 _generate_request_id(
@@ -158,24 +154,15 @@ _generate_request_id(
     DEBUG("Using request ID %s for Task ID %s and %s %s",
         HPSS_REQID_T(*RequestID),
         TaskID,
-#if (HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION > 4) || HPSS_MAJOR_VERSION >= 8
         "bitfile ID",
         HPSSOID_T(BitfileID->BfId)
-#else
-        "bitfile's ObjectID",
-        HPSS_UUID_T(BitfileID->ObjectID)
-#endif
     );
 }
 
 static globus_result_t
 check_request_status(hpss_reqid_t RequestID, bitfile_id_t *BitfileID, int *Status)
 {
-#if (HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION > 4) || HPSS_MAJOR_VERSION >= 8
     int retval = Hpss_GetAsyncStatus(RequestID, BitfileID, Status);
-#else
-    int retval = Hpss_GetAsynchStatus(RequestID, BitfileID, Status);
-#endif
 
     if (retval)
         return hpss_error_to_globus_result(retval);
@@ -626,7 +613,6 @@ cleanup:
         free(task_id);
 }
 
-#if (HPSS_MAJOR_VERSION == 9 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 9
 //
 // New stage interface
 //
@@ -1115,4 +1101,3 @@ stgchk(
     }
 }
 
-#endif  //(HPSS_MAJOR_VERSION == 9 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 9

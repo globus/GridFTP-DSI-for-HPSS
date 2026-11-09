@@ -39,7 +39,6 @@ commands_init(globus_gfs_operation_t Operation)
         return GlobusGFSErrorWrapFailed(
             "Failed to add custom 'SITE STAGE' command", result);
 
-#if (HPSS_MAJOR_VERSION == 9 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 9
     //
     // New stage interface
     //
@@ -96,7 +95,6 @@ commands_init(globus_gfs_operation_t Operation)
         return GlobusGFSErrorWrapFailed(
             "Failed to add custom 'SITE STGCHK' command", result);
 
-#endif // (HPSS_MAJOR_VERSION == 9 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 9
 
     return GLOBUS_SUCCESS;
 }

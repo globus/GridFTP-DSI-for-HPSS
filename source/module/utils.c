@@ -171,19 +171,6 @@ _bytes_to_hpss_uuid(const unsigned char Bytes[UUID_BYTE_COUNT], hpss_uuid_t * UU
     UUID->node[5] = Bytes[15];
 }
 
-#if HPSS_MAJOR_VERSION < 8
-static void
-_bytes_to_unsigned(const unsigned char Bytes[UUID_BYTE_COUNT], unsigned * Unsigned)
-{
-    *Unsigned = 0;
-
-    for (int i = 0; i < UUID_BYTE_COUNT; i++)
-    {
-        int bits_to_shift = ((sizeof(*Unsigned) - (i % sizeof(*Unsigned)) - 1) * 8);
-        *Unsigned ^= Bytes[i] << bits_to_shift;
-    }
-}
-#endif // HPSS_MAJOR_VERSION < 8
 
 static void
 _uuid_bytes_to_str(const unsigned char Bytes[UUID_BYTE_COUNT], char UUID[UUID_STR_COUNT])
@@ -233,11 +220,7 @@ generate_callback_id(
         // Convert BitfileID to a byte array
         unsigned char bitfile_id_bytes[UUID_BYTE_COUNT];
 
-#if (HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION > 4) || HPSS_MAJOR_VERSION >= 8
         memcpy(bitfile_id_bytes, BitfileID->BfId.Bytes, UUID_BYTE_COUNT);
-#else
-        _hpss_uuid_to_bytes(&BitfileID->ObjectID, bitfile_id_bytes);
-#endif
 
         // Combine the two byte arrays
         for (int i = 0; i < UUID_BYTE_COUNT; i++)
@@ -246,18 +229,12 @@ generate_callback_id(
         }
     }
 
-#if HPSS_MAJOR_VERSION >= 8
     // Convert to a UUID
     _bytes_to_hpss_uuid(request_id_bytes, CallbackID);
-#else
-    // Convert to unsigned
-    _bytes_to_unsigned(request_id_bytes, CallbackID);
-#endif
 
     return GLOBUS_SUCCESS;
 }
 
-#if HPSS_MAJOR_VERSION >= 8
 /*
  * Converts a hpss_reqid_t * (aka a hpss_uuid_t) to a UUID in string format:
  *   ex. hpss_request_id * => "ddfeb23c-53ee-435b-8318-a2c4fb2519d2"
@@ -303,7 +280,6 @@ string_to_hpss_reqid(
     return GLOBUS_SUCCESS;
 }
 
-#endif // HPSS_MAJOR_VERSION >= 8
 
 void
 free_xfileattr(hpss_xfileattr_t *XFileAttr)

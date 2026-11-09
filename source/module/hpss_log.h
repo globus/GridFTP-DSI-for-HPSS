@@ -26,7 +26,6 @@ _bf_sc_attrib_t(struct pool * pool, bf_sc_attrib_t a);
 char *
 _bf_vv_attrib_t(struct pool * pool, bf_vv_attrib_t a);
 
-#if (HPSS_MAJOR_VERSION >= 8 || HPSS_MINOR_VERSION > 4)
  #define BFS_BITFILE_OBJ_HANDLE_T(h) _bfs_bitfile_obj_handle_t(pool, h)
  char *
  _bfs_bitfile_obj_handle_t(struct pool * pool, bfs_bitfile_obj_handle_t h);
@@ -35,7 +34,6 @@ _bf_vv_attrib_t(struct pool * pool, bf_vv_attrib_t a);
  char *
  _bfs_bitfile_obj_handle_t_ptr(struct pool * pool,
                                const bfs_bitfile_obj_handle_t * p);
-#endif
 
 #define BYTES_PTR(p) UNSIGNED_CHAR_PTR(p)
 
@@ -97,11 +95,7 @@ _hpss_pio_prarams_t_ptr(struct pool * pool, const hpss_pio_params_t * p);
 
 #define HPSS_READDIR_FLAGS_T(f) HEX(f)
 
-#if HPSS_MAJOR_VERSION < 8
- #define HPSS_REQID_T(r) UNSIGNED(r)
-#else
  #define HPSS_REQID_T(r) HPSS_UUID_T(r)
-#endif
 
 #define HPSS_REQID_T_PTR(p) _hpss_reqid_t_ptr(pool, p)
 char *
@@ -132,13 +126,11 @@ char *
 _hpss_xfileattr_t_ptr(struct pool * pool, const hpss_xfileattr_t * x);
 
 
-#if (HPSS_MAJOR_VERSION >= 8 || HPSS_MINOR_VERSION > 4)
  #define HPSS_SRVR_ID_T(i) UNSIGNED(i)
 
  #define HPSS_SRVR_ID_T_PTR(p) _hpss_srvr_id_t_ptr(pool, p)
  char *
  _hpss_srvr_id_t_ptr(struct pool * pool, const hpss_srvr_id_t * p);
-#endif
 
 
 
@@ -202,7 +194,6 @@ _sec_cred_t_ptr(struct pool * pool, const sec_cred_t * p);
 char *
 _timestamp_sec_t_ptr(struct pool * pool, const timestamp_sec_t * p);
 
-#if (HPSS_MAJOR_VERSION == 9 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 9
 
 #define HPSS_OBJECT_HANDLE_T(h) _hpss_object_handle_t(pool, h)
 char *
@@ -233,6 +224,5 @@ char *
 _hpss_stage_status_t(struct pool * pool, const hpss_stage_status_t s);
 
 #define HPSS_STAGE_STATUS_TYPE_T(t) INT(t)
-#endif // (HPSS_MAJOR_VERSION == 9 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 9
 
 #endif /* _HPSS_LOG_H_ */

@@ -318,9 +318,7 @@ stat_directory(char      * Pathname,
 {
     globus_result_t result = GLOBUS_SUCCESS;
     int retval;
-#if HPSS_MAJOR_VERSION >= 8
     int dir_fd = -1;
-#endif
 
 #define MAX_DIR_ENTRY 200
 
@@ -331,7 +329,6 @@ stat_directory(char      * Pathname,
         goto cleanup;
     }
 
-#if HPSS_MAJOR_VERSION >= 8
     // mtrace puts off an error here, says free() called on unalloc'ed
     // memory. Confirmed by IBM to be a false positive.
     dir_fd = Hpss_OpendirHandle(&dir_attrs.ObjectHandle, NULL);
@@ -340,13 +337,11 @@ stat_directory(char      * Pathname,
         result = hpss_error_to_globus_result(dir_fd);
         goto cleanup;
     }
-#endif
 
     uint64_t offset = 0;
     unsigned32 end = 0;
     do {
         ns_DirEntry_t dir_entries[MAX_DIR_ENTRY];
-#if HPSS_MAJOR_VERSION >= 8
         int count = Hpss_ReadAttrsPlus(dir_fd,
                                        offset,
                                        sizeof(dir_entries),
@@ -354,16 +349,6 @@ stat_directory(char      * Pathname,
                                        &end,
                                        &offset,
                                        dir_entries);
-#else
-        int count = Hpss_ReadAttrsHandle(&dir_attrs.ObjectHandle,
-                                         offset,
-                                         NULL,
-                                         sizeof(dir_entries),
-                                         TRUE,
-                                         &end,
-                                         &offset,
-                                         dir_entries);
-#endif
         if (count < 0)
         {
             result = hpss_error_to_globus_result(count);
@@ -392,10 +377,8 @@ stat_directory(char      * Pathname,
     } while (!end);
 
 cleanup:
-#if HPSS_MAJOR_VERSION >= 8
     if (dir_fd >= 0)
         Hpss_Closedir(dir_fd);
-#endif
     return result;
 }
 

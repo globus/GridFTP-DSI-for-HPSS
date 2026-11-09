@@ -30,7 +30,6 @@ stage(globus_gfs_operation_t      Operation,
       commands_callback           Callback);
 
 
-#if (HPSS_MAJOR_VERSION == 9 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 9
 //
 // New stage interface
 //
@@ -73,6 +72,5 @@ stgchk(
     globus_gfs_command_info_t   *  CommandInfo,  // IN
     commands_callback              Callback);    // IN
 
-#endif  //(HPSS_MAJOR_VERSION == 9 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 9
 
 #endif /* HPSS_DSI_STAGE_H */

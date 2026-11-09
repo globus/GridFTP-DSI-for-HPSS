@@ -37,9 +37,7 @@ static const char dsi_package_origin[] __attribute__((used)) =
 struct dsi_user_arg
 {
     config_t * config;
-#if (HPSS_MAJOR_VERSION == 9 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 9
     batch_stage_t * batch_stage;
-#endif
 };
 typedef struct dsi_user_arg dsi_user_arg_t;
 
@@ -106,7 +104,6 @@ dsi_init(globus_gfs_operation_t     Operation,
     }
     free(version_string);
 
-#if (HPSS_MAJOR_VERSION == 9 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 9
     /*
      * Declare the tape facts that STAGE sorts on, so FEAT lists them and
      * clients can select them with OPTS MLST. stat_tape_facts_path() and
@@ -117,7 +114,6 @@ dsi_init(globus_gfs_operation_t     Operation,
                                                   "X.tape.id;X.tape.sec;X.tape.off;");
     if (result != GLOBUS_SUCCESS)
         goto cleanup;
-#endif // (HPSS_MAJOR_VERSION == 9 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 9
 
     /*
      * Allocate the user arg structure.
@@ -136,7 +132,6 @@ dsi_init(globus_gfs_operation_t     Operation,
     if (result)
         goto cleanup;
 
-#if (HPSS_MAJOR_VERSION == 9 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 9
     /*
      * Enable the 'STAGE' FEAT so Transfer knows we support improved staging,
      * unless the admin turned it off (see config_advertise_stage()).
@@ -149,7 +144,6 @@ dsi_init(globus_gfs_operation_t     Operation,
         if (result != GLOBUS_SUCCESS)
             goto cleanup;
     }
-#endif // (HPSS_MAJOR_VERSION == 9 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 9
 
     /* Now authenticate. */
     result = authenticate(user_arg->config->LoginName,
@@ -218,9 +212,7 @@ dsi_destroy(void *UserArg)
     {
         if (user_arg->config)
             config_destroy(user_arg->config);
-#if (HPSS_MAJOR_VERSION == 9 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 9
         free(user_arg->batch_stage);
-#endif
         free(user_arg);
     }
 }
@@ -329,7 +321,6 @@ dsi_command(globus_gfs_operation_t     Operation,
         globus_gridftp_server_finished_command(Operation, result, NULL);
         break;
 
-#if (HPSS_MAJOR_VERSION == 9 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 9
 // This will keep GCS from complaining about the switch statement
 // dsi.c:271:5: warning: case value ‘4100’ not in enumerated type ‘globus_gfs_command_type_t’ {aka ‘enum globus_gfs_command_type_e’} [-Wswitch]
 //      case GLOBUS_GFS_HPSS_CMD_SITE_STGCHK:
@@ -354,7 +345,6 @@ dsi_command(globus_gfs_operation_t     Operation,
         break;
 
 #pragma GCC diagnostic pop
-#endif // (HPSS_MAJOR_VERSION == 9 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 9
 
     default:
         globus_gridftp_server_finished_command(

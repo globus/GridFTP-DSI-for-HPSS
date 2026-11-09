@@ -111,11 +111,7 @@ HpssAPI_ConvertTimeToPosixTime(
               PTR(Mtime),
               PTR(Ctime));
 
-#if HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4
-    API_ConvertTimeToPosixTime((hpss_Attrs_t *)Attrs, Atime, Mtime, Ctime);
-#else
     API_ConvertTimeToPosixTime(Attrs, Atime, Mtime, Ctime);
-#endif
 
     API_EXIT("API_ConvertTimeToPosixTime",
              "Atime=%s Mtime=%s Ctime=%s",
@@ -166,11 +162,7 @@ Hpss_Chmod(
     API_ENTER("hpss_Chmod", "Path=%s Mode=%s", CHAR_PTR(Path), MODE_T(Mode));
 
     Hpss_ClearLastHPSSErrno();
-#if HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4
-    int rv = hpss_Chmod((char *)Path, Mode);
-#else
     int rv = hpss_Chmod(Path, Mode);
-#endif
     hpss_errno_state_t errno_state = Hpss_GetLastHPSSErrno();
 
     API_EXIT("hpss_Chmod",
@@ -257,11 +249,7 @@ Hpss_FileGetAttributes(
     memset(AttrOut, 0, sizeof(*AttrOut));
 
     Hpss_ClearLastHPSSErrno();
-#if HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4
-    int rv = hpss_FileGetAttributes((char *)Path, AttrOut);
-#else
     int rv = hpss_FileGetAttributes(Path, AttrOut);
-#endif
     hpss_errno_state_t errno_state = Hpss_GetLastHPSSErrno();
 
     API_EXIT("hpss_FileGetAttributes",
@@ -291,11 +279,7 @@ Hpss_FileGetXAttributes(
     cos_lookup_delay(Flags);
 
     Hpss_ClearLastHPSSErrno();
-#if HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4
-    int rv = hpss_FileGetXAttributes((char *)Path, Flags, StorageLevel, AttrOut);
-#else
     int rv = hpss_FileGetXAttributes(Path, Flags, StorageLevel, AttrOut);
-#endif
     hpss_errno_state_t errno_state = Hpss_GetLastHPSSErrno();
 
     API_EXIT("hpss_FileGetXAttributes",
@@ -359,11 +343,7 @@ Hpss_FilesetGetAttributes(
     const char                  *  Name,            // IN
     const uint64_t              *  FilesetId,       // IN
     const ns_ObjHandle_t        *  FilesetHandle,   // IN
-#if HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4
-    const hpss_uuid_t           *  CoreServerUUID,  // IN
-#else
     const hpss_srvr_id_t        *  CoreServerID,    // IN
-#endif
     ns_FilesetAttrBits_t           FilesetAttrBits, // IN
     ns_FilesetAttrs_t           *  FilesetAttrs)    // OUT
 {
@@ -371,38 +351,23 @@ Hpss_FilesetGetAttributes(
               "Name=%s "            // const char *
               "FilesetId=%s "       // uint64_t *
               "FilesetHandle=%s "   // const ns_ObjHandle_t *
-#if HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4
-              "CoreServerUUID=%s "  // const hpss_uuid_t *
-#else
               "CoreServerID=%s "    // const hpss_srvr_id_t *
-#endif
               "FilesetAttrBits=%s " // ns_FilesetAttrBits_t
               "FilesetAttrs=%s",    // ns_FilesetAttrs_t *
               CHAR_PTR(Name),
               UNSIGNED64_PTR(FilesetId),
               NS_OBJHANDLE_T_PTR(FilesetHandle),
-#if HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4
-              HPSS_UUID_T_PTR(CoreServerUUID),
-#else
               HPSS_SRVR_ID_T_PTR(CoreServerID),
-#endif
               NS_FILESETATTRBITS_T(FilesetAttrBits),
               PTR(FilesetAttrs));
 
     memset(FilesetAttrs, 0, sizeof(*FilesetAttrs));
 
     Hpss_ClearLastHPSSErrno();
-#if HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4
-    int rv = hpss_FilesetGetAttributes((char *)Name,
-                                       (uint64_t *)FilesetId,
-                                       (ns_ObjHandle_t *)FilesetHandle,
-                                       (hpss_uuid_t *)CoreServerUUID,
-#else
     int rv = hpss_FilesetGetAttributes(Name,
                                        FilesetId,
                                        FilesetHandle,
                                        CoreServerID,
-#endif
                                        FilesetAttrBits,
                                        FilesetAttrs);
     hpss_errno_state_t errno_state = Hpss_GetLastHPSSErrno();
@@ -415,33 +380,6 @@ Hpss_FilesetGetAttributes(
     return HPSS_ERROR(rv, errno_state);
 }
 
-#if (HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4)
-int
-Hpss_GetAsynchStatus(
-    signed32                       CallBackId,
-    hpssoid_t                   *  BitfileID,
-    signed32                    *  Status)
-{
-    API_ENTER("hpss_GetAsynchStatus",
-              "CallBackId=%s "
-              "BitfileID=%s "
-              "Status=%s",
-              UNSIGNED(CallBackId),
-              HPSSOID_T_PTR(BitfileID),
-              PTR(Status));
-
-    Hpss_ClearLastHPSSErrno();
-    int rv = hpss_GetAsynchStatus(CallBackId, BitfileID, Status);
-    hpss_errno_state_t errno_state = Hpss_GetLastHPSSErrno();
-
-    API_EXIT("hpss_GetAsynchStatus",
-             "return_value=%s last_hpss_errno=%s Status=%s",
-             INT(rv),
-             HPSS_ERRNO_STATE_T(errno_state),
-             SIGNED_PTR(Status));
-    return HPSS_ERROR(rv, errno_state);
-}
-#else
 int
 Hpss_GetAsyncStatus(
     hpss_reqid_t                   CallBackId,
@@ -465,7 +403,6 @@ Hpss_GetAsyncStatus(
              SIGNED_PTR(Status));
     return HPSS_ERROR(rv, errno_state);
 }
-#endif
 
 char *
 Hpss_Getenv(const char *Env)
@@ -555,11 +492,7 @@ Hpss_Lstat(
     memset(Buf, 0, sizeof(*Buf));
 
     Hpss_ClearLastHPSSErrno();
-#if (HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4)
-    int rv = hpss_Lstat((char *)Path, Buf);
-#else
     int rv = hpss_Lstat(Path, Buf);
-#endif
     hpss_errno_state_t errno_state = Hpss_GetLastHPSSErrno();
 
     API_EXIT("hpss_Lstat",
@@ -578,11 +511,7 @@ Hpss_Mkdir(
     API_ENTER("hpss_Mkdir", "Path=%s Mode=%s", CHAR_PTR(Path), MODE_T(Mode));
 
     Hpss_ClearLastHPSSErrno();
-#if (HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4)
-    int rv = hpss_Mkdir((char *)Path, Mode);
-#else
     int rv = hpss_Mkdir(Path, Mode);
-#endif
     hpss_errno_state_t errno_state = Hpss_GetLastHPSSErrno();
 
     API_EXIT("hpss_Mkdir",
@@ -664,16 +593,7 @@ Hpss_Open(
     memset(HintsOut, 0, sizeof(*HintsOut));
 
     Hpss_ClearLastHPSSErrno();
-#if (HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4)
-    int rv = hpss_Open((char *)Path,
-                       Oflag,
-                       Mode,
-                       (hpss_cos_hints_t *)HintsIn,
-                       (hpss_cos_priorities_t *)HintsPri,
-                       HintsOut);
-#else
     int rv = hpss_Open(Path, Oflag, Mode, HintsIn, HintsPri, HintsOut);
-#endif
     hpss_errno_state_t errno_state = Hpss_GetLastHPSSErrno();
 
     API_EXIT("hpss_Open",
@@ -684,7 +604,6 @@ Hpss_Open(
     return HPSS_ERROR(rv, errno_state);
 }
 
-#if HPSS_MAJOR_VERSION >= 8
 int // int
 Hpss_OpendirHandle(
     const ns_ObjHandle_t        *  DirHandle,
@@ -705,7 +624,6 @@ Hpss_OpendirHandle(
              HPSS_ERRNO_STATE_T(errno_state));
     return HPSS_ERROR(rv, errno_state);
 }
-#endif
 
 signed32
 Hpss_ParseAuthString(
@@ -845,11 +763,7 @@ Hpss_PIOImportGrp(
     // hpss_pio_grp_t is opaque, no way to zero it
 
     Hpss_ClearLastHPSSErrno();
-#if HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4
-    int rv = hpss_PIOImportGrp((void *)Buffer, BufLength, StripeGroup);
-#else
     int rv = hpss_PIOImportGrp(Buffer, BufLength, StripeGroup);
-#endif
     hpss_errno_state_t errno_state = Hpss_GetLastHPSSErrno();
 
     API_EXIT("hpss_PIOImportGrp",
@@ -887,20 +801,12 @@ Hpss_PIORegister(
 
     Hpss_ClearLastHPSSErrno();
     int rv = hpss_PIORegister(StripeElement,
-#if HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4
-                              (hpss_sockaddr_t *) DataNetSockAddr,
-#else
                               DataNetSockAddr,
-#endif
                               DataBuffer,
                               DataBufLen,
                               StripeGroup,
                               IOCallback,
-#if HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4
-                              (void *) IOCallbackArg);
-#else
                               IOCallbackArg);
-#endif
     hpss_errno_state_t errno_state = Hpss_GetLastHPSSErrno();
 
     API_EXIT("hpss_PIORegister",
@@ -933,7 +839,6 @@ Hpss_PIOStart(
     return HPSS_ERROR(rv, errno_state);
 }
 
-#if HPSS_MAJOR_VERSION >= 8
 int
 Hpss_ReadAttrsPlus(
     int                            Dirdes,     // IN
@@ -985,71 +890,6 @@ Hpss_ReadAttrsPlus(
              rv > 0 ? NS_DIRENTRY_T_ARRAY(DirentPtr, rv) : "{}");
     return HPSS_ERROR(rv, errno_state);
 }
-#else
-int
-Hpss_ReadAttrsHandle(
-    const ns_ObjHandle_t        *  ObjHandle,     // IN
-    uint64_t                       OffsetIn,      // IN
-    const sec_cred_t            *  Ucred,         // IN
-    uint32_t                       BufferSize,    // IN
-    uint32_t                       GetAttributes, // IN
-    uint32_t                    *  End,           // OUT
-    uint64_t                    *  OffsetOut,     // OUT
-    ns_DirEntry_t               *  DirentPtr)     // OUT
-{
-    API_ENTER("hpss_ReadAttrsHandle",
-              "ObjHandle=%s "
-              "OffsetInfo=%s "
-              "Ucred=%s "
-              "BufferSize=%s "
-              "GetAttributes=%s "
-              "End=%s "
-              "OffsetOut=%s "
-              "DirentPtr=%s",
-              NS_OBJHANDLE_T_PTR(ObjHandle),
-              UNSIGNED64(OffsetIn),
-              SEC_CRED_T_PTR(Ucred),
-              UNSIGNED(BufferSize),
-              UNSIGNED(GetAttributes),
-              PTR(End),
-              PTR(OffsetOut),
-              PTR(DirentPtr));
-
-    memset(DirentPtr, 0, BufferSize);
-
-    Hpss_ClearLastHPSSErrno();
-#if HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4
-    int rv = hpss_ReadAttrsHandle((ns_ObjHandle_t *) ObjHandle,
-#else
-    int rv = hpss_ReadAttrsHandle(ObjHandle,
-#endif
-                                  OffsetIn,
-#if HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4
-                                  (sec_cred_t *)Ucred,
-#else
-                                  Ucred,
-#endif
-                                  BufferSize,
-                                  GetAttributes,
-                                  End,
-                                  OffsetOut,
-                                  DirentPtr);
-    hpss_errno_state_t errno_state = Hpss_GetLastHPSSErrno();
-
-    API_EXIT("hpss_ReadAttrsHandle",
-             "return_value=%s "
-             "last_hpss_errno=%s "
-             "End=%s "
-             "OffsetOut=%s "
-             "DirentPtr=%s",
-             INT(rv),
-             HPSS_ERRNO_STATE_T(errno_state),
-             UNSIGNED_PTR(End),
-             UNSIGNED64_PTR(OffsetOut),
-             rv > 0 ? NS_DIRENTRY_T_ARRAY(DirentPtr, rv) : "[]");
-    return HPSS_ERROR(rv, errno_state);
-}
-#endif
 
 int
 Hpss_Readlink(
@@ -1066,11 +906,7 @@ Hpss_Readlink(
 
     Hpss_ClearLastHPSSErrno();
 
-#if HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4
-    int rv = hpss_Readlink((char *)Path, Contents, BufferSize);
-#else
     int rv = hpss_Readlink(Path, Contents, BufferSize);
-#endif
     hpss_errno_state_t errno_state = Hpss_GetLastHPSSErrno();
 
     API_EXIT("hpss_Readlink",
@@ -1102,19 +938,11 @@ Hpss_ReadlinkHandle(
 
     Hpss_ClearLastHPSSErrno();
 
-#if HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4
-    int rv = hpss_ReadlinkHandle((ns_ObjHandle_t *)ObjHandle,
-                                 (char *)Path,
-                                 Contents,
-                                 BufferSize,
-                                 (sec_cred_t *)Ucred);
-#else
     int rv = hpss_ReadlinkHandle(ObjHandle,
                                  Path,
                                  Contents,
                                  BufferSize,
                                  Ucred);
-#endif
     hpss_errno_state_t errno_state = Hpss_GetLastHPSSErrno();
 
     API_EXIT("hpss_ReadlinkHandle",
@@ -1135,11 +963,7 @@ Hpss_Rename(
     API_ENTER("hpss_Rename", "Old=%s New=%s", CHAR_PTR(Old), CHAR_PTR(New));
 
     Hpss_ClearLastHPSSErrno();
-#if HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4
-    int rv = hpss_Rename((char *)Old, (char *)New);
-#else
     int rv = hpss_Rename(Old, New);
-#endif
     hpss_errno_state_t errno_state = Hpss_GetLastHPSSErrno();
 
     API_EXIT("hpss_Rename",
@@ -1157,11 +981,7 @@ Hpss_Rmdir(
     API_ENTER("hpss_Rmdir", "Path=%s", CHAR_PTR(Path));
 
     Hpss_ClearLastHPSSErrno();
-#if HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4
-    int rv = hpss_Rmdir((char *)Path);
-#else
     int rv = hpss_Rmdir(Path);
-#endif
     hpss_errno_state_t errno_state = Hpss_GetLastHPSSErrno();
 
     API_EXIT("hpss_Rmdir",
@@ -1181,11 +1001,7 @@ Hpss_SetConfiguration(
               API_CONFIG_T_PTR(ConfigIn));
 
     Hpss_ClearLastHPSSErrno();
-#if HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4
-    int rv = hpss_SetConfiguration((api_config_t *)ConfigIn);
-#else
     int rv = hpss_SetConfiguration(ConfigIn);
-#endif
     hpss_errno_state_t errno_state = Hpss_GetLastHPSSErrno();
 
     API_EXIT("hpss_SetConfiguration",
@@ -1215,15 +1031,7 @@ Hpss_SetCOSByHints(
     memset(COSPtr, 0, sizeof(*COSPtr));
 
     Hpss_ClearLastHPSSErrno();
-#if HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4
-    int rv = hpss_SetCOSByHints(Fildes,
-                                Flags,
-                                (hpss_cos_hints_t *)HintsPtr,
-                                (hpss_cos_priorities_t *)PrioPtr,
-                                COSPtr);
-#else
     int rv = hpss_SetCOSByHints(Fildes, Flags, HintsPtr, PrioPtr, COSPtr);
-#endif
     hpss_errno_state_t errno_state = Hpss_GetLastHPSSErrno();
 
     API_EXIT("hpss_SetCOSByHints",
@@ -1286,11 +1094,7 @@ Hpss_StageCallBack(
     bfs_callback_addr_t         *  CallBackPtr,  // IN
     uint32_t                       Flags,        // IN
     hpss_reqid_t                *  ReqID,        // IN/OUT
-#if (HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4)
-    hpssoid_t                   *  BitfileID)    // OUT
-#else
     bfs_bitfile_obj_handle_t    *  BitfileObj)   // OUT
-#endif
 {
     API_ENTER("hpss_StageCallBack",
               "Path=%s "
@@ -1300,11 +1104,7 @@ Hpss_StageCallBack(
               "CallBackPtr=%s "
               "Flags=%s "
               "ReqId=%s "
-#if (HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4)
-              "BitfileID=%s",
-#else
               "BitfileObj=%s",
-#endif
               CHAR_PTR(Path),
               UNSIGNED64(Offset),
               UNSIGNED64(Length),
@@ -1312,54 +1112,30 @@ Hpss_StageCallBack(
               PTR(CallBackPtr),
               HEX(Flags),
               HPSS_REQID_T_PTR(ReqID),
-#if (HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4)
-              HPSSOID_T_PTR(BitfileID));
-#else
               PTR(BitfileObj));
-#endif
 
-#if (HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4)
-    memset(BitfileID, 0, sizeof(*BitfileID));
-#else
     memset(BitfileObj, 0, sizeof(*BitfileObj));
-#endif
 
     Hpss_ClearLastHPSSErrno();
-#if HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4
-    int rv = hpss_StageCallBack((char *)Path,
-#else
     int rv = hpss_StageCallBack(Path,
-#endif
                                 Offset,
                                 Length,
                                 StorageLevel,
                                 CallBackPtr,
                                 Flags,
                                 ReqID,
-#if (HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4)
-                                BitfileID);
-#else
                                 BitfileObj);
-#endif
     hpss_errno_state_t errno_state = Hpss_GetLastHPSSErrno();
 
     API_EXIT("hpss_StageCallBack",
              "return_value=%s "
              "last_hpss_errno=%s "
              "ReqID=%s "
-#if (HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4)
-             "BitfileID=%s",
-#else
              "BitfileObj=%s",
-#endif
              INT(rv),
              HPSS_ERRNO_STATE_T(errno_state),
              HPSS_REQID_T_PTR(ReqID),
-#if (HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4)
-             HPSSOID_T_PTR(BitfileID));
-#else
              BFS_BITFILE_OBJ_HANDLE_T_PTR(BitfileObj));
-#endif
     return HPSS_ERROR(rv, errno_state);
 }
 
@@ -1373,11 +1149,7 @@ Hpss_Stat(
     memset(Buf, 0, sizeof(*Buf));
 
     Hpss_ClearLastHPSSErrno();
-#if (HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4)
-    int rv = hpss_Stat((char *)Path, Buf);
-#else
     int rv = hpss_Stat(Path, Buf);
-#endif
     hpss_errno_state_t errno_state = Hpss_GetLastHPSSErrno();
 
     API_EXIT("hpss_Stat",
@@ -1399,11 +1171,7 @@ Hpss_Symlink(
               CHAR_PTR(Contents));
 
     Hpss_ClearLastHPSSErrno();
-#if (HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4)
-    int rv = hpss_Symlink((char *)Contents, (char *)Path);
-#else
     int rv = hpss_Symlink(Contents, Path);
-#endif
     hpss_errno_state_t errno_state = Hpss_GetLastHPSSErrno();
 
     API_EXIT("hpss_Symlink",
@@ -1424,11 +1192,7 @@ Hpss_Truncate(
               UNSIGNED64(Length));
 
     Hpss_ClearLastHPSSErrno();
-#if (HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4)
-    int rv = hpss_Truncate((char *)Path, Length);
-#else
     int rv = hpss_Truncate(Path, Length);
-#endif
     hpss_errno_state_t errno_state = Hpss_GetLastHPSSErrno();
 
     API_EXIT("hpss_Truncate",
@@ -1461,11 +1225,7 @@ Hpss_Unlink(
     API_ENTER("hpss_Unlink", "Path=%s", CHAR_PTR(Path));
 
     Hpss_ClearLastHPSSErrno();
-#if (HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4)
-    int rv = hpss_Unlink((char *)Path);
-#else
     int rv = hpss_Unlink(Path);
-#endif
     hpss_errno_state_t errno_state = Hpss_GetLastHPSSErrno();
 
     API_EXIT("hpss_Unlink",
@@ -1488,13 +1248,7 @@ Hpss_UnlinkHandle(
               SEC_CRED_T_PTR(Ucred));
 
     Hpss_ClearLastHPSSErrno();
-#if (HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4)
-    int rv = hpss_UnlinkHandle((ns_ObjHandle_t *)ObjHandle,
-                               (char *)Path,
-                               (sec_cred_t *)Ucred);
-#else
     int rv = hpss_UnlinkHandle(ObjHandle, Path, Ucred);
-#endif
     hpss_errno_state_t errno_state = Hpss_GetLastHPSSErrno();
 
     API_EXIT("hpss_UnlinkHandle",
@@ -1504,31 +1258,6 @@ Hpss_UnlinkHandle(
     return HPSS_ERROR(rv, errno_state);
 }
 
-#if (HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4)
-int
-Hpss_UserAttrGetAttrs(
-    char                        * Path,    // IN
-    hpss_userattr_list_t        * Attr,    // IN/OUT
-    int                           XMLFlag) // IN
-{
-    API_ENTER("hpss_UserAttrGetAttrs",
-              "Path=%s Attr=%s XMLFlag=%s",
-              CHAR_PTR(Path),
-              HPSS_USERATTR_LIST_T_PTR(Attr),
-              INT(XMLFlag));
-
-    Hpss_ClearLastHPSSErrno();
-    int rv = hpss_UserAttrGetAttrs((char *)Path, Attr, XMLFlag);
-    hpss_errno_state_t errno_state = Hpss_GetLastHPSSErrno();
-
-    API_EXIT("hpss_UserAttrGetAttrs",
-             "return_value=%s last_hpss_errno=%s Attr=%s",
-             INT(rv),
-             HPSS_ERRNO_STATE_T(errno_state),
-             HPSS_USERATTR_LIST_T_PTR(Attr));
-    return HPSS_ERROR(rv, errno_state);
-}
-#else
 int
 Hpss_UserAttrGetAttrs(
     const char                  *  Path,    // IN
@@ -1554,7 +1283,6 @@ Hpss_UserAttrGetAttrs(
              HPSS_USERATTR_LIST_T_PTR(Attr));
     return HPSS_ERROR(rv, errno_state);
 }
-#endif
 
 int
 Hpss_UserAttrSetAttrs(
@@ -1569,13 +1297,7 @@ Hpss_UserAttrSetAttrs(
               CHAR_PTR(Schema));
 
     Hpss_ClearLastHPSSErrno();
-#if (HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4)
-    int rv = hpss_UserAttrSetAttrs((char *)Path,
-                                   (hpss_userattr_list_t *)Attr,
-                                   (char *)Schema);
-#else
     int rv = hpss_UserAttrSetAttrs(Path, Attr, Schema);
-#endif
     hpss_errno_state_t errno_state = Hpss_GetLastHPSSErrno();
 
     API_EXIT("hpss_UserAttrSetAttrs",
@@ -1597,11 +1319,7 @@ Hpss_Utime(
               STRUCT_UTIMBUF_PTR(Times));
 
     Hpss_ClearLastHPSSErrno();
-#if (HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4)
-    int rv = hpss_Utime((char *)Path, Times);
-#else
     int rv = hpss_Utime(Path, Times);
-#endif
     hpss_errno_state_t errno_state = Hpss_GetLastHPSSErrno();
 
     API_EXIT("hpss_Utime",
@@ -1611,7 +1329,6 @@ Hpss_Utime(
     return HPSS_ERROR(rv, errno_state);
 }
 
-#if (HPSS_MAJOR_VERSION == 9 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 9
 int
 HpssAPI_StageBatchInit(
     hpss_stage_batch_t          *  Batch, // IN
@@ -1775,5 +1492,3 @@ Hpss_GetBatchAsynchStatus(
              rv ? PTR(Status) : HPSS_STAGE_BATCH_STATUS_T_PTR(Status));
     return HPSS_ERROR(rv, errno_state);
 }
-
-#endif // (HPSS_MAJOR_VERSION == 9 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 9

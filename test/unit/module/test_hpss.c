@@ -25,11 +25,7 @@
  */
 int
 hpss_FileGetXAttributes(
-#if HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4
-    char             * Path,
-#else
     const char       * Path,
-#endif
     uint32_t           Flags,
     uint32_t           StorageLevel,
     hpss_xfileattr_t * AttrOut)
