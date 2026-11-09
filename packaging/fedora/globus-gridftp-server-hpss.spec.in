@@ -1,7 +1,7 @@
 Summary: HPSS Connector for Globus
 Name: @PACKAGE_NAME@-@HPSS_MAJOR@.@HPSS_MINOR@
 Version: @PACKAGE_VERSION@
-Release: 1%{?dist}+gcsv5
+Release: 1%{?dist}
 License: Globus Connect Community Source Code License Agreement Version 1.0 and NCSA
 URL: https://github.com/globus/GridFTP-DSI-for-HPSS
 Source: @PACKAGE_NAME@-%{version}.tar.gz
