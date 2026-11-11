@@ -16,6 +16,7 @@
 #include "logging.h"
 #include "config.h"
 #include "hpss.h"
+#include "hpss_error.h"
 
 
 static globus_result_t
@@ -111,15 +112,61 @@ error_load:
 
 
 /*
- * Right now, the only env vars we process affect HPSS's default
- * config, not ours.
+ * Improved staging is advertised in the FEAT response on every storage
+ * gateway by default. GLOBUS_GRIDFTP_SERVER_HPSS_ADVERTISE_STAGE=no withholds
+ * FEAT STAGE, so new Transfer tasks use standard staging. Set in
+ * /etc/gridftp.d/sg.<storage-gateway-id>, it applies to every collection on
+ * that storage gateway; set in a file in /etc/gridftp.d whose name has no
+ * '.', it applies to every storage gateway on the node. Unset means yes.
+ *
+ * Transfer tasks already running when the setting changes keep the staging
+ * method they started with, improved or standard. For tasks that started with
+ * improved staging, the tape facts and the SITE STG* commands stay available
+ * when STAGE is not advertised in the FEAT response.
  */
 globus_result_t
-config_process_env()
+config_advertise_stage(const char *Value, int *AdvertiseStage)
 {
-    int          retval    = 0;
-    char *       env_value = NULL;
-    api_config_t api_config;
+    if (Value == NULL || strcasecmp(Value, "yes") == 0)
+    {
+        *AdvertiseStage = 1;
+        return GLOBUS_SUCCESS;
+    }
+    if (strcasecmp(Value, "no") == 0)
+    {
+        *AdvertiseStage = 0;
+        return GLOBUS_SUCCESS;
+    }
+
+    // The client only sees that the endpoint administrator must fix the
+    // configuration; the details go to the log.
+    ERROR("Could not start the session because "
+          "$GLOBUS_GRIDFTP_SERVER_HPSS_ADVERTISE_STAGE is \"%s\"; "
+          "it must be 'yes' or 'no'.",
+          Value);
+    return HPSSConfigurationError();
+}
+
+/*
+ * HPSS_API_DEBUG and HPSS_API_DEBUG_PATH change HPSS's default config;
+ * GLOBUS_GRIDFTP_SERVER_HPSS_ADVERTISE_STAGE changes ours.
+ */
+globus_result_t
+config_process_env(config_t *Config)
+{
+    globus_result_t result    = GLOBUS_SUCCESS;
+    int             retval    = 0;
+    char *          env_value = NULL;
+    api_config_t    api_config;
+
+    result = config_advertise_stage(
+                 getenv("GLOBUS_GRIDFTP_SERVER_HPSS_ADVERTISE_STAGE"),
+                 &Config->AdvertiseStage);
+    if (result != GLOBUS_SUCCESS)
+        return result;
+    if (!Config->AdvertiseStage)
+        INFO("Not advertising improved staging: "
+             "GLOBUS_GRIDFTP_SERVER_HPSS_ADVERTISE_STAGE is set to 'no'");
 
     /*
      * Get the current HPSS client configuration.
@@ -170,7 +217,7 @@ config_init(globus_gfs_operation_t Operation, config_t **Config)
     if (result)
         goto cleanup;
 
-    result = config_process_env();
+    result = config_process_env(*Config);
 cleanup:
     if (config_file_path)
         free(config_file_path);

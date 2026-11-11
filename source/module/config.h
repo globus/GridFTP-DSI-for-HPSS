@@ -12,7 +12,11 @@ typedef struct config
     char *AuthenticationMech;
     char *Authenticator;
     int   UDAChecksumSupport;
+    int   AdvertiseStage; // see config_advertise_stage()
 } config_t;
+
+globus_result_t
+config_advertise_stage(const char *Value, int *AdvertiseStage);
 
 globus_result_t
 config_init(globus_gfs_operation_t Operation, config_t **Config);

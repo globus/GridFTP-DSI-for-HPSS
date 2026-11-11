@@ -1,0 +1,33 @@
+#
+# Example HPSS connector settings, for one storage gateway or for every
+# storage gateway on this node.
+#
+# The GridFTP server reads its settings from files in /etc/gridftp.d each time
+# a session starts. Where you put this file decides what it applies to:
+#
+# - One storage gateway: copy it to /etc/gridftp.d/sg.<storage-gateway-id>,
+#   replacing <storage-gateway-id> with the ID shown by
+#   'globus-connect-server storage-gateway list'. The settings apply to every
+#   collection on that storage gateway.
+#
+# - Every storage gateway on this node: copy it to a file in /etc/gridftp.d
+#   whose name has no '.', for example /etc/gridftp.d/hpss_staging.
+#
+# A storage gateway's file overrides the same setting in a node-wide file.
+#
+# Copy the file to every node of the endpoint. Changes take effect for
+# sessions that start after the change; no restart is needed.
+#
+# See the HPSS connector documentation at docs.globus.org for more information.
+#
+
+#
+# $GLOBUS_GRIDFTP_SERVER_HPSS_ADVERTISE_STAGE yes|no
+#
+# Set to 'no' to stop advertising improved staging in the FEAT response, so
+# that new Transfer tasks use standard staging. Transfer tasks that are already
+# running when this setting changes keep the staging method they started with,
+# improved or standard. The default is 'yes'.
+#
+
+$GLOBUS_GRIDFTP_SERVER_HPSS_ADVERTISE_STAGE no

@@ -58,6 +58,7 @@ install -m 644 data/hpss_debug $RPM_BUILD_ROOT/etc/gridftp.d/
 %files
 %defattr(-,root,root,-)
 %license LICENSE
+%doc data/sg.STORAGE_GATEWAY_ID.example
 /usr/lib64/*
 %config(noreplace) /etc/gridftp.d/hpss_debug
 
