@@ -2,6 +2,7 @@ include ../../../source/module/Makefile.rules
 
 check_PROGRAMS = \
 	test_config  \
+	test_hpss    \
 	test_pio     \
 	test_staging \
 	test_utils
@@ -36,6 +37,9 @@ test_pio_LDADD = $(FRAMEWORK)/libframework.a
 
 test_config_SOURCES = driver.c driver.h test_config.c
 test_config_LDADD = $(FRAMEWORK)/libframework.a
+
+test_hpss_SOURCES = driver.c driver.h test_hpss.c
+test_hpss_LDADD = $(FRAMEWORK)/libframework.a -lglobus_gridftp_server -lglobus_common
 
 test_utils_SOURCES = driver.c driver.h test_utils.c
 test_utils_LDADD = $(FRAMEWORK)/libframework.a
