@@ -1,6 +1,7 @@
 include ../../../source/module/Makefile.rules
 
 check_PROGRAMS = \
+	test_config  \
 	test_pio     \
 	test_staging \
 	test_utils
@@ -32,6 +33,9 @@ test_pio_SOURCES =  \
 	test_pio.c
 
 test_pio_LDADD = $(FRAMEWORK)/libframework.a
+
+test_config_SOURCES = driver.c driver.h test_config.c
+test_config_LDADD = $(FRAMEWORK)/libframework.a
 
 test_utils_SOURCES = driver.c driver.h test_utils.c
 test_utils_LDADD = $(FRAMEWORK)/libframework.a
