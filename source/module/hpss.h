@@ -65,6 +65,10 @@ Hpss_FileGetAttributes(
     const char                  *  Path,     // IN
     hpss_fileattr_t             *  AttrOut); // OUT
 
+// See config_cos_lookup_delay().
+void
+Hpss_SetCosLookupDelay(unsigned int DelayMs); // IN
+
 int
 Hpss_FileGetXAttributes(
     const char                  *  Path,         // INT

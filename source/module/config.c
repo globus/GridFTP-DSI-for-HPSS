@@ -1,6 +1,7 @@
 /*
  * System includes
  */
+#include <errno.h>
 #include <strings.h>
 #include <stdlib.h>
 #include <jansson.h>
@@ -148,8 +149,51 @@ config_advertise_stage(const char *Value, int *AdvertiseStage)
 }
 
 /*
+ * Reading a file's class-of-service information (the details of every storage
+ * level) loads HPSS, and improved staging does it once per file when Transfer
+ * discovers the files in a retrieval. GLOBUS_GRIDFTP_SERVER_HPSS_COS_LOOKUP_DELAY_MS
+ * sets the minimum time between the starts of two of those lookups, so an
+ * administrator can slow them down. Unset means 0 (no limit).
+ *
+ * The cap is 1000 ms because Transfer gives up on a listing that sends nothing
+ * for 300 seconds, and the DSI sends a partial reply every 200 entries: at
+ * 1000 ms, 200 lookups take at least 200 seconds.
+ */
+globus_result_t
+config_cos_lookup_delay(const char *Value, unsigned int *DelayMs)
+{
+    unsigned long delay = 0;
+    char *        end   = NULL;
+
+    if (Value == NULL)
+    {
+        *DelayMs = 0;
+        return GLOBUS_SUCCESS;
+    }
+
+    // strtoul() accepts leading spaces and signs; require digits only.
+    if (*Value >= '0' && *Value <= '9')
+    {
+        errno = 0;
+        delay = strtoul(Value, &end, 10);
+        if (errno == 0 && *end == '\0' && delay <= 1000)
+        {
+            *DelayMs = delay;
+            return GLOBUS_SUCCESS;
+        }
+    }
+
+    ERROR("Could not start the session because "
+          "$GLOBUS_GRIDFTP_SERVER_HPSS_COS_LOOKUP_DELAY_MS is \"%s\"; "
+          "it must be a number of milliseconds from 0 to 1000.",
+          Value);
+    return HPSSConfigurationError();
+}
+
+/*
  * HPSS_API_DEBUG and HPSS_API_DEBUG_PATH change HPSS's default config;
- * GLOBUS_GRIDFTP_SERVER_HPSS_ADVERTISE_STAGE changes ours.
+ * GLOBUS_GRIDFTP_SERVER_HPSS_ADVERTISE_STAGE and
+ * GLOBUS_GRIDFTP_SERVER_HPSS_COS_LOOKUP_DELAY_MS change ours.
  */
 globus_result_t
 config_process_env(config_t *Config)
@@ -157,6 +201,7 @@ config_process_env(config_t *Config)
     globus_result_t result    = GLOBUS_SUCCESS;
     int             retval    = 0;
     char *          env_value = NULL;
+    unsigned int    delay_ms  = 0;
     api_config_t    api_config;
 
     result = config_advertise_stage(
@@ -167,6 +212,17 @@ config_process_env(config_t *Config)
     if (!Config->AdvertiseStage)
         INFO("Not advertising improved staging: "
              "GLOBUS_GRIDFTP_SERVER_HPSS_ADVERTISE_STAGE is set to 'no'");
+
+    result = config_cos_lookup_delay(
+                 getenv("GLOBUS_GRIDFTP_SERVER_HPSS_COS_LOOKUP_DELAY_MS"),
+                 &delay_ms);
+    if (result != GLOBUS_SUCCESS)
+        return result;
+    Hpss_SetCosLookupDelay(delay_ms);
+    if (delay_ms)
+        INFO("Spacing out class-of-service lookups: "
+             "GLOBUS_GRIDFTP_SERVER_HPSS_COS_LOOKUP_DELAY_MS is set to %u",
+             delay_ms);
 
     /*
      * Get the current HPSS client configuration.
