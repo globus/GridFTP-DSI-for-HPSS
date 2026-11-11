@@ -108,17 +108,10 @@ dsi_init(globus_gfs_operation_t     Operation,
 
 #if (HPSS_MAJOR_VERSION == 9 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 9
     /*
-     * Enable the 'STAGE' FEAT so Transfer knows we support improved staging.
-     */
-    const char * feat_stage_value = "sort:X.tape.id,X.tape.sec,X.tape.off;";
-    result = globus_gridftp_server_set_staging_support(Operation, feat_stage_value);
-    if (result != GLOBUS_SUCCESS)
-        goto cleanup;
-
-    /*
      * Declare the tape facts that STAGE sorts on, so FEAT lists them and
      * clients can select them with OPTS MLST. stat_tape_facts_path() and
-     * stat_tape_facts_handle() supply the values.
+     * stat_tape_facts_handle() supply the values. They are declared even when
+     * STAGE is not advertised (see config_advertise_stage()).
      */
     result = globus_gridftp_server_set_mlst_facts(Operation,
                                                   "X.tape.id;X.tape.sec;X.tape.off;");
@@ -142,6 +135,21 @@ dsi_init(globus_gfs_operation_t     Operation,
     result = config_init(Operation, &user_arg->config);
     if (result)
         goto cleanup;
+
+#if (HPSS_MAJOR_VERSION == 9 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 9
+    /*
+     * Enable the 'STAGE' FEAT so Transfer knows we support improved staging,
+     * unless the admin turned it off (see config_advertise_stage()).
+     */
+    if (user_arg->config->AdvertiseStage)
+    {
+        const char * feat_stage_value = "sort:X.tape.id,X.tape.sec,X.tape.off;";
+        result = globus_gridftp_server_set_staging_support(Operation,
+                                                           feat_stage_value);
+        if (result != GLOBUS_SUCCESS)
+            goto cleanup;
+    }
+#endif // (HPSS_MAJOR_VERSION == 9 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 9
 
     /* Now authenticate. */
     result = authenticate(user_arg->config->LoginName,
