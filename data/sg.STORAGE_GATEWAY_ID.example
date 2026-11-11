@@ -31,3 +31,22 @@
 #
 
 $GLOBUS_GRIDFTP_SERVER_HPSS_ADVERTISE_STAGE no
+
+#
+# $GLOBUS_GRIDFTP_SERVER_HPSS_COS_LOOKUP_DELAY_MS <milliseconds>
+#
+# The minimum time between two lookups of a file's class-of-service
+# information (its storage level details). A lookup that comes sooner waits
+# for the rest of that time. Transfer causes these lookups when it discovers
+# the files in a retrieval (one lookup per file), when it requests staging,
+# and when it checks whether a file is on disk yet. For example, at 100 ms,
+# discovering the files of a 10,000-file retrieval takes at least 17 minutes.
+# Browsing directories in the web app or CLI is not affected.
+#
+# The limit applies within each session, so concurrent sessions still look up
+# files in parallel. Values near 1000 risk Transfer timeouts on directories
+# with many files. The value must be from 0 to 1000; anything else stops
+# sessions from starting. The default is 0 (no limit).
+#
+
+#$GLOBUS_GRIDFTP_SERVER_HPSS_COS_LOOKUP_DELAY_MS 100

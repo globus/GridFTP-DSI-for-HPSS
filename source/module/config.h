@@ -19,6 +19,9 @@ globus_result_t
 config_advertise_stage(const char *Value, int *AdvertiseStage);
 
 globus_result_t
+config_cos_lookup_delay(const char *Value, unsigned int *DelayMs);
+
+globus_result_t
 config_init(globus_gfs_operation_t Operation, config_t **Config);
 
 void

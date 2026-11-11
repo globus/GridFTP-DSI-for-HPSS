@@ -1,8 +1,12 @@
 /*
  * System includes
  */
+#include <errno.h>
+#include <pthread.h>
 #include <stdbool.h>
+#include <stdint.h>
 #include <string.h>
+#include <time.h>
 
 /*
  * Local includes
@@ -22,6 +26,60 @@
 
 /* Toggle additional functionality once we are logged in. */
 static bool _SetLoginCredCompleted = false;
+
+/* Minimum milliseconds between the starts of two class-of-service lookups;
+ * see config_cos_lookup_delay(). */
+static unsigned int    _CosLookupDelayMs = 0;
+static pthread_mutex_t _CosLookupLock    = PTHREAD_MUTEX_INITIALIZER;
+static int64_t         _LastCosLookupNs  = -1; // -1 until the first lookup
+
+void
+Hpss_SetCosLookupDelay(unsigned int DelayMs)
+{
+    _CosLookupDelayMs = DelayMs;
+}
+
+static int64_t
+monotonic_ns(void)
+{
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    return (int64_t)now.tv_sec * 1000000000 + now.tv_nsec;
+}
+
+/*
+ * A class-of-service lookup is any call that asks for every storage level.
+ * A lookup that starts less than _CosLookupDelayMs after the previous one
+ * waits for the rest of that time; lookups further apart don't wait. The lock
+ * is held while waiting so that concurrent lookups also queue up behind it.
+ */
+static void
+cos_lookup_delay(uint32_t Flags)
+{
+    if (_CosLookupDelayMs == 0 || !(Flags & API_GET_STATS_FOR_ALL_LEVELS))
+        return;
+
+    pthread_mutex_lock(&_CosLookupLock);
+
+    int64_t now = monotonic_ns();
+    if (_LastCosLookupNs >= 0)
+    {
+        int64_t next = _LastCosLookupNs + (int64_t)_CosLookupDelayMs * 1000000;
+        if (now < next)
+        {
+            struct timespec delay = {
+                .tv_sec  = (next - now) / 1000000000,
+                .tv_nsec = (next - now) % 1000000000,
+            };
+            while (nanosleep(&delay, &delay) == -1 && errno == EINTR)
+                ;
+            now = monotonic_ns();
+        }
+    }
+    _LastCosLookupNs = now;
+
+    pthread_mutex_unlock(&_CosLookupLock);
+}
 
 /*
  * HPSS calls that are only used internally by our HPSS API interface.
@@ -230,6 +288,8 @@ Hpss_FileGetXAttributes(
 
     memset(AttrOut, 0, sizeof(*AttrOut));
 
+    cos_lookup_delay(Flags);
+
     Hpss_ClearLastHPSSErrno();
 #if HPSS_MAJOR_VERSION == 7 && HPSS_MINOR_VERSION <= 4
     int rv = hpss_FileGetXAttributes((char *)Path, Flags, StorageLevel, AttrOut);
@@ -272,6 +332,8 @@ Hpss_FileGetXAttributesHandle(
               PTR(AttrOut));
 
     memset(AttrOut, 0, sizeof(*AttrOut));
+
+    cos_lookup_delay(Flags);
 
     Hpss_ClearLastHPSSErrno();
 
