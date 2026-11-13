@@ -1,3 +1,49 @@
+Version 2.27~a3+task3.4: Fri Nov 13 18:29:52 UTC 2026
+	- Based on 2.27~a3 (no HPSS stage callbacks on HPSS 11.3 and newer).
+	- On HPSS 11.3 and newer, batch stage requests (SITE STGFILE and
+	  SITE STGEND) don't ask HPSS to call back either, and SITE STGCHK
+	  checks each file with hpss_GetAsyncStatus() instead of the
+	  deprecated hpss_GetBatchAsynchStatus().
+
+Version 2.27~a2+task3.3: Fri Nov 13 17:42:56 UTC 2026
+	- Fix a crash (segmentation fault) in SITE STGEND and in SITE
+	  STGFILE when it submits a full batch: the status structures passed
+	  to hpss_StageBatchCallBack() were not zeroed first, and HPSS
+	  updates them in place. SITE STGCHK zeroes its status the same way.
+
+Version 2.27~a2+task3.2: Fri Nov 13 14:41:45 UTC 2026
+	- Look up the tape facts only for MLST and MLSC replies that ask for
+	  them, and return them to the GridFTP server with each stat entry
+	  instead of in the symlink target. Internal stats no longer pay for
+	  the lookups. A failed tape-fact lookup now omits that file's facts
+	  instead of failing the listing. MLSD no longer returns them.
+	- "$GLOBUS_GRIDFTP_SERVER_HPSS_ADVERTISE_STAGE no" stops advertising
+	  STAGE in the FEAT response, so new Transfer tasks use standard
+	  staging. Put it in /etc/gridftp.d/sg.<storage-gateway-id> for every
+	  collection on that storage gateway, or in a file in /etc/gridftp.d
+	  whose name has no '.' for every storage gateway on the node. Running
+	  Transfer tasks keep the staging method they started with. See
+	  sg.STORAGE_GATEWAY_ID.example in the package's documentation
+	  directory.
+	- "$GLOBUS_GRIDFTP_SERVER_HPSS_COS_LOOKUP_DELAY_MS <milliseconds>"
+	  sets the minimum time between two lookups of a file's
+	  class-of-service information, from 0 to 1000 ms (default 0). Transfer
+	  does one lookup per file when it discovers the files in a retrieval.
+	  Set it the same way as GLOBUS_GRIDFTP_SERVER_HPSS_ADVERTISE_STAGE;
+	  the example file explains the cost.
+	- Requires globus-connect-gridftp-server 17.0~rc3 or newer, which
+	  includes the GridFTP server control library.
+
+Version 2.27~a2+task3.1: Tue Nov  3 20:06:14 UTC 2026
+	- Improved staging: advertise FEAT STAGE and add the SITE STGBEGIN,
+	  STGFILE, STGEND and STGCHK commands, which stage files in batches
+	  of up to 100 per HPSS request (HPSS 9.3 and newer).
+	- Add tape volume, section and offset facts to MLST and MLSD output
+	  so Transfer can order stage requests.
+	- Log the tape facts of each file in a stage request when
+	  GLOBUS_GRIDFTP_SERVER_HPSS_DEBUG includes INFO.
+	- Requires globus-gridftp-server 16.18 or newer.
+
 Version 2.27~a3: Fri Nov 13 18:28:47 UTC 2026
 	- On HPSS 11.3 and newer, stage requests no longer ask HPSS to call
 	  back when the stage completes (BFS_NO_CB), so the HPSS monitors no
