@@ -115,8 +115,11 @@
  *
  * Initial support for this new staging paradigm is supported by the DSI for HPSS 9.3+.
  *
- * NOTE: HPSS v11 has a new callback option that will allow us to get rid of the callback
- * blackhole.
+ * From HPSS 11.3, batch stage requests also use BFS_NO_CB (see above), and STGCHK
+ * checks each file with hpss_GetAsyncStatus(), as SITE STAGE does. HPSS 11.3
+ * deprecates hpss_GetBatchAsynchStatus(); its replacement,
+ * hpss_GetCallbackStatus(), returns every request under the callback ID, which
+ * is the whole Transfer task. Older HPSS keeps hpss_GetBatchAsynchStatus().
  */
 
 /*
@@ -210,8 +213,9 @@ _build_callback_addr(
 
     const char *callback_addr_str = getenv("ASYNC_CALLBACK_ADDR");
 #if (HPSS_MAJOR_VERSION == 11 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 11
-    // BFS_NO_CB (below) means HPSS never calls back, so no callback address
-    // is needed. Tell admins once per session that the setting can go.
+    // The stage calls use BFS_NO_CB, so HPSS never calls back and no
+    // callback address is needed. Tell admins once per session that the
+    // setting can go.
     static int logged_ignored = 0;
     if (callback_addr_str && !logged_ignored)
     {
@@ -713,7 +717,11 @@ _submit_batch_stage(
                                                0, // ToStorageLevel
                                                0, // Offset
                                                0, // Length
+#if (HPSS_MAJOR_VERSION == 11 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 11
+                                               BFS_STAGE_ALL | BFS_NO_CB);
+#else
                                                BFS_STAGE_ALL);
+#endif
         if (retval)
         {
             HpssAPI_StageBatchFree(&stage_batch);
@@ -771,7 +779,9 @@ _submit_batch_stage(
     HpssAPI_StageBatchFree(&stage_batch);
     if (bfids.BFList.BFList_val)
         free(bfids.BFList.BFList_val);
-    // Expected: StageStatus=-1406 (HPSS_ENOTALLMOVED)
+    // The per-file StageStatus in Status isn't checked. A file that was
+    // queued for staging reports HPSS_ENOTALLMOVED (-1406) on HPSS 9.3 and
+    // HPSS_EQUEUED (-8006) on HPSS 11.3.
     HpssAPI_StageStatusFree(&status);
     return GLOBUS_SUCCESS;
 }
@@ -1007,8 +1017,7 @@ stgchk(
     hpss_reqid_t                   callback_id;
     residency_t                    residency;
     globus_result_t                result;
-    hpss_stage_batch_status_t      stage_batch_status;
-    hpss_stage_bitfile_list_t      bfids;
+    int                            request_exists = 0;
 
     result = check_file_residency(CommandInfo->pathname, &residency);
     if (result)
@@ -1045,6 +1054,27 @@ stgchk(
         return;
     }
 
+#if (HPSS_MAJOR_VERSION == 11 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 11
+    /*
+     * Batch stage requests are submitted with BFS_NO_CB, and the HPSS 11.3
+     * manual names hpss_GetAsyncStatus() for checking those. It reports one
+     * file's request under the callback ID: QUEUED or ACTIVE while the
+     * request exists, UNKNOWN once it is gone.
+     */
+    int32_t stage_status = HPSS_STAGE_STATUS_UNKNOWN;
+    retval = Hpss_GetAsyncStatus(callback_id,
+                                 &fattrs.Attrs.BitfileObj,
+                                 &stage_status);
+    if (retval)
+    {
+        Callback(Operation, hpss_error_to_globus_result(retval), NULL);
+        return;
+    }
+    request_exists = (stage_status != HPSS_STAGE_STATUS_UNKNOWN);
+#else
+    hpss_stage_batch_status_t      stage_batch_status;
+    hpss_stage_bitfile_list_t      bfids;
+
     bfids.BFList.BFList_len = 1;
     bfids.BFList.BFList_val = &fattrs.Attrs.BitfileObj;
 
@@ -1066,7 +1096,11 @@ stgchk(
     // Stage does not exist: StageStatus=0, RequestId=00000000-0000-0000-0000-000000000000, Position=-1
     // Stage in progress: StageStatus=2, RequestId=8f23a1c6-9ee7-184c-8f78-6edfb1235f3c, Position=-2147483648
     //     RequestID value changes on each request to get status
-    if (stage_batch_status.StatusList.StatusList_val[0].StageStatus == 0)
+    request_exists = (stage_batch_status.StatusList.StatusList_val[0].StageStatus != 0);
+    HpssAPI_StageStatusFree(&stage_batch_status);
+#endif
+
+    if (!request_exists)
     {
         Callback(Operation,
                  GLOBUS_SUCCESS,
@@ -1079,9 +1113,6 @@ stgchk(
                  GLOBUS_SUCCESS,
                  "213 File is not on disk but tape mount request still exists\r\n");
     }
-
-    HpssAPI_StageStatusFree(&stage_batch_status);
-
 }
 
 #endif  //(HPSS_MAJOR_VERSION == 9 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 9
