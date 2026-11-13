@@ -164,6 +164,41 @@ hpss_GetBatchAsynchStatus(
     return retval;
 }
 
+#if (HPSS_MAJOR_VERSION == 11 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 11
+/* _mock_async_status controls the Status value filled by
+ * hpss_GetAsyncStatus, which stgchk uses from HPSS 11.3. Cleared in
+ * test_teardown(). */
+static int32_t _mock_async_status = HPSS_STAGE_STATUS_UNKNOWN;
+
+int
+hpss_GetAsyncStatus(
+    hpss_reqid_t                    CallBackId,
+    bfs_bitfile_obj_handle_t     *  BitfileObj,
+    int32_t                      *  Status)
+{
+    int retval = GET_RETURN(INT, 0);
+    if (retval == 0)
+        *Status = _mock_async_status;
+    return retval;
+}
+
+/* stgchk checks a stage request with hpss_GetAsyncStatus from HPSS 11.3 and
+ * with hpss_GetBatchAsynchStatus before. Exists is whether the request
+ * still exists. */
+#define EXPECT_STAGE_STATUS(Retval, Exists)                              \
+    do {                                                                 \
+        _mock_async_status = (Exists) ? HPSS_STAGE_STATUS_ACTIVE          \
+                                      : HPSS_STAGE_STATUS_UNKNOWN;        \
+        EXPECT_RETURN("hpss_GetAsyncStatus", WHEN_ONCE, INT, (Retval));  \
+    } while (0)
+#else
+#define EXPECT_STAGE_STATUS(Retval, Exists)                              \
+    do {                                                                 \
+        _mock_stage_status = (Exists) ? 2 : 0;                           \
+        EXPECT_RETURN("hpss_GetBatchAsynchStatus", WHEN_ONCE, INT, (Retval)); \
+    } while (0)
+#endif
+
 /* API_StageStatusFree frees the StatusList_val allocated by the
  * hpss_GetBatchAsynchStatus mock. free(NULL) is safe for paths that
  * never reach hpss_GetBatchAsynchStatus (e.g. stgfile/stgend submit). */
@@ -239,6 +274,9 @@ test_teardown(void * Arg)
 {
     reset_expectations();
     _mock_stage_status = 0;
+#if (HPSS_MAJOR_VERSION == 11 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 11
+    _mock_async_status = HPSS_STAGE_STATUS_UNKNOWN;
+#endif
     return TEST_SUCCESS;
 }
 
@@ -654,8 +692,7 @@ test_stgchk_550_no_tape_mount(void * Arg)
     hpss_fileattr_t  fake_attrs;
     setup_stgchk_archived_path(&fake_xattr, &fake_attrs);
 
-    _mock_stage_status = 0;
-    EXPECT_RETURN("hpss_GetBatchAsynchStatus", WHEN_ONCE, INT, 0);
+    EXPECT_STAGE_STATUS(0, 0);
 
     _stgchk((globus_gfs_operation_t)&args, &command_info, command_callback);
 
@@ -681,8 +718,7 @@ test_stgchk_213_tape_mount_exists(void * Arg)
     hpss_fileattr_t  fake_attrs;
     setup_stgchk_archived_path(&fake_xattr, &fake_attrs);
 
-    _mock_stage_status = 2;
-    EXPECT_RETURN("hpss_GetBatchAsynchStatus", WHEN_ONCE, INT, 0);
+    EXPECT_STAGE_STATUS(0, 1);
 
     _stgchk((globus_gfs_operation_t)&args, &command_info, command_callback);
 
@@ -706,7 +742,7 @@ test_stgchk_hpss_error_batch_status(void * Arg)
     hpss_fileattr_t  fake_attrs;
     setup_stgchk_archived_path(&fake_xattr, &fake_attrs);
 
-    EXPECT_RETURN("hpss_GetBatchAsynchStatus", WHEN_ONCE, INT, -EIO);
+    EXPECT_STAGE_STATUS(-EIO, 0);
 
     _stgchk((globus_gfs_operation_t)&args, &command_info, command_callback);
 
