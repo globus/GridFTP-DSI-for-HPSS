@@ -1,3 +1,11 @@
+Version 2.27~a3: Fri Nov 13 18:28:47 UTC 2026
+	- On HPSS 11.3 and newer, stage requests no longer ask HPSS to call
+	  back when the stage completes (BFS_NO_CB), so the HPSS monitors no
+	  longer show the red ball. The 'nc' listener and
+	  $ASYNC_CALLBACK_ADDR are no longer needed; if $ASYNC_CALLBACK_ADDR
+	  is set, it is ignored and the connector says so once per session
+	  at INFO. Older HPSS releases still need the workaround.
+
 Version 2.27~a2: Tue Nov  3 20:05:56 UTC 2026
 	- Require Globus Connect Server 5.4.66 or newer.
 	- Remove the HPSS_DSI_LOGIN_NAME environment variable; set the

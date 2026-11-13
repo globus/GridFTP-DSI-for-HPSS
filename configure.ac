@@ -1,7 +1,7 @@
 # Version format (Fedora style; see VERSIONING.md): 2.27 is a release,
 # 2.27~a1 an alpha, 2.27~rc1 a release candidate, and <base>+<feature>.N a
 # feature branch test build, e.g. 2.27~a1+stage.1.
-AC_INIT([globus-gridftp-server-hpss], [2.27~a2], [Globus <support@globus.org>])
+AC_INIT([globus-gridftp-server-hpss], [2.27~a3], [Globus <support@globus.org>])
 # foreign: don't require GNU standard files (ChangeLog, AUTHORS, NEWS, etc.)
 AM_INIT_AUTOMAKE([-Wall -Werror foreign])
 
