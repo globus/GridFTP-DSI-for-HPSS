@@ -60,6 +60,12 @@
  * monitors to go red-ball-of-doom. So we provided a hack to blackhole the callback
  * requests using 'nc' run from outside of the DSI.
  *
+ * HPSS 11.3 added the BFS_NO_CB stage flag: HPSS keeps the stage status but
+ * doesn't report the result to the callback address. From HPSS 11.3 the DSI
+ * stages with BFS_NO_CB and passes only the callback ID, which HPSS still
+ * needs to report the stage status. ASYNC_CALLBACK_ADDR is ignored, so the
+ * 'nc' blackhole is only needed with older HPSS.
+ *
  * 2) The reuse of hpss_StageCallBack() caused the core server to run out of threads;
  * every stage request, even for the same file, was occupying a new thread. HPSS patched
  * the core server to consolidate threads to reduce thread count (or something to that
@@ -229,6 +235,19 @@ submit_stage_request(const char *Pathname, hpss_reqid_t RequestID)
     memset(&callback_addr, 0, sizeof(callback_addr));
 
     const char *callback_addr_str = getenv("ASYNC_CALLBACK_ADDR");
+#if (HPSS_MAJOR_VERSION == 11 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 11
+    // BFS_NO_CB (below) means HPSS never calls back, so no callback address
+    // is needed. Tell admins once per session that the setting can go.
+    static int logged_ignored = 0;
+    if (callback_addr_str && !logged_ignored)
+    {
+        INFO("$ASYNC_CALLBACK_ADDR is set but is no longer needed with HPSS "
+             "11.3 and newer, and is ignored. You can remove it and stop the "
+             "listener at %s.", callback_addr_str);
+        logged_ignored = 1;
+    }
+    callback_addr_str = NULL;
+#endif
     if (callback_addr_str)
     {
         char node[NI_MAXHOST];
@@ -284,7 +303,11 @@ submit_stage_request(const char *Pathname, hpss_reqid_t RequestID)
                                 fattrs.Attrs.DataLength,
                                 0,
                                 &callback_addr,
+#if (HPSS_MAJOR_VERSION == 11 && HPSS_MINOR_VERSION >= 3) || HPSS_MAJOR_VERSION > 11
+                                BFS_STAGE_ALL | BFS_NO_CB,
+#else
                                 BFS_STAGE_ALL,
+#endif
                                 &RequestID,
                                 &bitfile_id);
     if (retval)
