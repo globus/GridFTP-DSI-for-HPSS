@@ -1,42 +1,50 @@
-Version 2.27~a3: Fri Nov 13 18:28:47 UTC 2026
-	- On HPSS 11.3 and newer, stage requests no longer ask HPSS to call
-	  back when the stage completes (BFS_NO_CB), so the HPSS monitors no
-	  longer show the red ball. The 'nc' listener and
-	  $ASYNC_CALLBACK_ADDR are no longer needed; if $ASYNC_CALLBACK_ADDR
-	  is set, it is ignored and the connector says so once per session
-	  at INFO. Older HPSS releases still need the workaround.
+Version 2.27~rc1: Wed Dec  2 15:02:41 UTC 2026
+	Changes that need admin action:
+	- The HPSS_DSI_LOGIN_NAME environment variable is no longer
+	  supported; set the storage gateway's login_name policy instead
+	  (Globus Connect Server 5.4.66 and newer).
+	- The HPSS_API_AUTHN_MECH, HPSS_PRIMARY_AUTHN_MECH and
+	  HPSS_PRIMARY_AUTHENTICATOR values are no longer pulled from the
+	  environment; the storage gateway's authentication_mech and
+	  authenticator are always used.
 
-Version 2.27~a2: Tue Nov  3 20:05:56 UTC 2026
-	- Require Globus Connect Server 5.4.66 or newer.
-	- Remove the HPSS_DSI_LOGIN_NAME environment variable; set the
-	  storage gateway's login_name policy instead. Remove the
-	  get_home_directory() entry point that GCS older than 5.4.66 used.
-	- Always use the storage gateway's authentication_mech and
-	  authenticator; stop falling back to the HPSS_API_AUTHN_MECH,
-	  HPSS_PRIMARY_AUTHN_MECH and HPSS_PRIMARY_AUTHENTICATOR environment
-	  variables.
-	- Fail the login with CONFIGURATION_ERROR when the authenticator
-	  cannot be parsed.
-	- Add the HPSS version to HPSS_DSI_ORIGIN, e.g.
+	Features:
+	- The red ball no longer appears in the HPSS monitors on HPSS 11.3
+	  and newer: stage requests no longer ask HPSS to call back when the
+	  stage completes. The 'nc' listener and $ASYNC_CALLBACK_ADDR are no
+	  longer needed; if $ASYNC_CALLBACK_ADDR is set, it is ignored and
+	  the connector says so once per session at INFO. Older HPSS
+	  releases still need the workaround.
+	- HPSS_DSI_ORIGIN now includes the HPSS version, e.g.
 	  globus-gridftp-server-hpss-2.27.hpss11.3.rhel9.6.
+
+	Fixes:
+	- STOR no longer fails with "Premature end of data transfer", or
+	  accepts a short transfer, when the data ends partway through a
+	  PIO buffer.
+	- A client path containing '%' can no longer crash the connector.
+	- SITE STAGE with an invalid timeout no longer frees an
+	  uninitialized pointer.
+	- A login whose authenticator can't be parsed now fails with
+	  CONFIGURATION_ERROR.
+	- Checksum progress markers stop when a checksum fails to start;
+	  they were sent for the rest of the session.
+	- SITE TRNC truncates the named path; it used a NULL path.
+	- A SITE STAGE without a task ID logs its warning once instead of
+	  every second.
+	- The UNKNOWN stage status is logged at DEBUG instead of WARN.
+	- The home-directory error spells getpwnam_r correctly.
+
+	Build and packaging:
 	- The RPM installs /etc/gridftp.d/hpss_debug, with every setting
-	  commented out. Earlier GCSv5 RPMs did not install it. The unused
-	  hpss and gridftp_hpss_dsi.conf data files are removed; the RPM has
-	  not installed them since 2.23.
-	- Fix a possible crash when a client path contains '%'; log entries
-	  were used as a format string.
-	- SITE TRNC truncates the named path instead of a NULL path.
-	- Fix a free() of an uninitialized pointer when SITE STAGE gets an
-	  invalid timeout.
-	- Log the UNKNOWN stage status at DEBUG instead of WARN.
-	- Remove the HPSS_DSI_TEST fault injection system, the stage and
-	  symlink utilities and the PIO contract tests.
+	  commented out, and no longer ships static libraries. The unused
+	  hpss and gridftp_hpss_dsi.conf data files are removed.
+	- The LICENSE file holds the full license texts and ships in the
+	  tarball and RPM.
 	- configure reports the Globus Community Toolkit error before the
 	  GridFTP version check.
-	- Include Makefile.bootstrap in the source tarball, and point the RPM
-	  URL and Packager at Globus.
-	- Update the README, add VERSIONING.md and remove the release signing
-	  scripts.
+	- The source tarball includes Makefile.bootstrap, and the RPM URL
+	  and Packager point at Globus.
 
 Version 2.26: Mon Nov  2 09:17:36 EST 2026
 	- Log the HPSS request ID of every failed HPSS API call at INFO, with
