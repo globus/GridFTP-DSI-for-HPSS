@@ -1,4 +1,4 @@
-Version 2.27~rc1: Wed Dec  2 15:02:41 UTC 2026
+Version 2.27~rc1+task3.5: Wed Dec  2 15:03:17 UTC 2026
 	Changes that need admin action:
 	- The HPSS_DSI_LOGIN_NAME environment variable is no longer
 	  supported; set the storage gateway's login_name policy instead
@@ -7,6 +7,29 @@ Version 2.27~rc1: Wed Dec  2 15:02:41 UTC 2026
 	  HPSS_PRIMARY_AUTHENTICATOR values are no longer pulled from the
 	  environment; the storage gateway's authentication_mech and
 	  authenticator are always used.
+
+	Improved staging:
+	- Improved staging is available on HPSS 9.3 and newer: Globus
+	  Transfer stages files in batches of up to 100 per HPSS request,
+	  in tape order.
+	- The tape position of each staged file is logged at INFO when
+	  GLOBUS_GRIDFTP_SERVER_HPSS_DEBUG includes INFO.
+	- Two environment settings control improved staging. Set them per
+	  storage gateway in /etc/gridftp.d/sg.<storage-gateway-id>, or for
+	  the node in a file in /etc/gridftp.d whose name has no '.'. See
+	  sg.STORAGE_GATEWAY_ID.example in the package's documentation
+	  directory.
+	  * The environment setting
+	    "$GLOBUS_GRIDFTP_SERVER_HPSS_ADVERTISE_STAGE no" turns off
+	    improved staging: new Transfer tasks use standard staging, and
+	    running tasks keep the staging method they started with. The
+	    default is yes.
+	  * The environment setting
+	    "$GLOBUS_GRIDFTP_SERVER_HPSS_COS_LOOKUP_DELAY_MS <milliseconds>"
+	    spaces out class-of-service lookups to lower the load on HPSS.
+	    It sets the minimum time between two lookups, from 0 to 1000 ms
+	    (default 0, no limit). Transfer does one lookup per file when it
+	    discovers the files in a retrieval.
 
 	Features:
 	- The red ball no longer appears in the HPSS monitors on HPSS 11.3
