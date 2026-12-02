@@ -59,7 +59,10 @@ it as a downgrade.
   or a final version.
 - Feature branches: Larger work, e.g. `LBNL-SUB-7777000-Task-3`. Based on the
   current `Release-<major>.<minor>` branch. Builds `<base>+<feature>.N` until
-  the feature is merged into a release branch.
+  the feature is merged into a release branch. A feature that a site must sign
+  off on stays on its branch until then, even while the release branch builds
+  release candidates; see
+  [Give a feature to an outside reviewer](#give-a-feature-to-an-outside-reviewer).
 
 ## Tags
 Tag every build that leaves this machine (a site test, a release candidate or a
@@ -87,6 +90,7 @@ Git does not allow `~` in tag names, so tags use this form:
   branch has exactly one version commit, at the tip.
 - Never use anything but letters and digits in a feature label.
 - Never change a feature label on a branch.
+- Never merge a feature into a release branch while it waits on outside review.
 
 ## Steps
 
@@ -108,6 +112,36 @@ Git does not allow `~` in tag names, so tags use this form:
 
 Between rebases the branch may collect several version commits, one per test
 build. That is fine: each one is exactly what was built.
+
+### Give a feature to an outside reviewer
+Use this when a site must sign off on a feature before it can join a release,
+and the feature may end up in a later release. The feature stays off the
+release branch, so release work never sits on top of it and the feature can
+move to another release without untangling history.
+
+1. Bump the release branch to its next `~rcN` and commit. The ChangeLog entry
+   lists only what is on the release branch.
+2. Rebase the feature branch onto it, dropping its version commits.
+3. Make a test build of the feature (see
+   [Make a test build of a feature branch](#make-a-test-build-of-a-feature-branch)).
+   Its version is `<base>+<feature>.N` on the rc, e.g. `2.27~rc1+task3.5`. Its
+   ChangeLog entry describes the whole feature as someone upgrading from the
+   last final release would see it. Tag it, then hand it to the reviewer as a
+   release candidate of the feature.
+4. Release work continues on the release branch. When the release branch
+   moves, rebase the feature onto it. If the reviewer needs the change, make
+   the next test build, e.g. `2.27~rc2+task3.6`.
+5. When the reviewer signs off, follow
+   [Move a feature into a release](#move-a-feature-into-a-release). The next
+   release candidate includes the feature.
+6. If the release has to ship first, ship it without the feature. Then rebase
+   the feature onto the next release branch and continue there, e.g.
+   `2.28~a1+task3.7`.
+
+A reviewer's build sorts older than the final release:
+`2.27~rc1+task3.5` < `2.27`. If the release ships without the feature,
+upgrading to it removes the feature. Tell the reviewer to keep their build
+until the release that includes the feature.
 
 ### Rebase a feature branch onto a new base
 1. Make sure every build that went out from the branch is tagged.
