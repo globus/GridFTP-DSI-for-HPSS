@@ -1,7 +1,7 @@
 # Version format (Fedora style; see VERSIONING.md): 2.27 is a release,
 # 2.27~a1 an alpha, 2.27~rc1 a release candidate, and <base>+<feature>.N a
 # feature branch test build, e.g. 2.27~a1+stage.1.
-AC_INIT([globus-gridftp-server-hpss], [2.26], [Globus <support@globus.org>])
+AC_INIT([globus-gridftp-server-hpss], [2.27], [Globus <support@globus.org>])
 # foreign: don't require GNU standard files (ChangeLog, AUTHORS, NEWS, etc.)
 AM_INIT_AUTOMAKE([-Wall -Werror foreign])
 
@@ -43,7 +43,7 @@ AC_ARG_WITH([hpss],
 # globus_gridftp_server_set_mlst_facts(),
 # globus_gridftp_server_finished_stat_ext() and
 # GLOBUS_GFS_OP_INFO_REQUESTED_FACTS, which improved staging needs.
-MIN_GCSV5_GRIDFTP_VERSION=17.0~rc3
+MIN_GCSV5_GRIDFTP_VERSION=17.0
 # Used only in the RPM spec as a runtime dep on globus-connect-server54.
 MIN_GCSV5_VERSION=5.4.66
 
